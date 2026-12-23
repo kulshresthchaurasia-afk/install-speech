@@ -4,3 +4,4 @@
 2026-12-08 18:16 [user] session-start scan: files=1 parsed=1 principles=3
 2026-12-08 18:16 [user] task: task-observer setup + starter reconciliation — logged observation 0001 (photo-host rate-limit fallback)
 2026-12-19 03:13 [user] session-start scan: files=1 parsed=1 principles=3
+2026-12-23 19:33 [install-speech] task: move workspace into GitHub repo — none logged; no user corrections; no incidents (song embedded in arz pages caught before commit, handled by .gitignore)
