@@ -1,0 +1,51 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#222">
+<script>window.STORY={title:'brand',shots:[{text:'x',draw:()=>{}}]};</script>
+<script src="/home/user/install-speech/code-cartoon/assets/engine.js"></script>
+<canvas id="logo1" width="1080" height="1080"></canvas>
+<canvas id="logo2" width="1080" height="1080"></canvas>
+<canvas id="cover" width="1640" height="624"></canvas>
+<script>
+const F='"Nunito","Arial Rounded MT Bold",Arial,sans-serif';
+const BOY={ skin:'#c98d5e', body:'#17a2a2', legs:'#2b3550', hair:'#1d1410' };
+function txt(c,s,x,y,size,fill,stroke=K.INK,lw=14,font=F,weight=900){c.save();c.font=`${weight} ${size}px ${font}`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=lw;c.strokeStyle=stroke;c.strokeText(s,x,y);c.fillStyle=fill;c.fillText(s,x,y);c.restore();}
+function sunburst(c,cx,cy,r,a,b,n=20){for(let i=0;i<n;i++){c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,i*2*Math.PI/n,(i+0.5)*2*Math.PI/n);c.closePath();c.fillStyle=i%2?a:b;c.fill();}}
+// LOGO 1: cartoon storyteller boy bursting from a big "K" speech bubble
+(function(){const c=document.getElementById('logo1').getContext('2d');
+ const g=c.createRadialGradient(540,540,60,540,540,760);g.addColorStop(0,'#ffe27a');g.addColorStop(1,'#ff7a3d');c.fillStyle=g;c.fillRect(0,0,1080,1080);
+ c.save();c.globalAlpha=0.18;sunburst(c,540,560,900,'#ffffff','rgba(0,0,0,0)',24);c.restore();
+ // speech bubble with K
+ c.save();c.translate(540,560);c.scale(0.78,0.78);c.translate(-540,-560);
+ K.path(c,p=>{p.moveTo(250,150);p.lineTo(830,150);p.quadraticCurveTo(900,150,900,220);p.lineTo(900,520);p.quadraticCurveTo(900,590,830,590);p.lineTo(640,590);p.lineTo(560,680);p.lineTo(570,590);p.lineTo(250,590);p.quadraticCurveTo(180,590,180,520);p.lineTo(180,220);p.quadraticCurveTo(180,150,250,150);p.closePath();},'#ffffff',14);
+ txt(c,'K',540,380,400,'#17a2a2',K.INK,22);
+ K.sparks; K.burst(c,860,170,60,'#ffd34d');
+ K.person(c,{...BOY,x:540,y:1180,s:0.78,t:0.4,mood:'laugh',armL:2.7,elbowL:0.3,armR:2.7,elbowR:0.3});
+ c.restore();
+})();
+// LOGO 2: clean wordmark badge
+(function(){const c=document.getElementById('logo2').getContext('2d');
+ c.fillStyle='#17a2a2';c.fillRect(0,0,1080,1080);
+ c.save();c.globalAlpha=0.15;sunburst(c,540,540,900,'#ffffff','rgba(0,0,0,0)',24);c.restore();
+ K.circle(c,540,470,280,'#ffd34d',16);
+ // play triangle film + face
+ K.poly(c,[[465,330],[465,610],[690,470]],'#ff7a3d',14);
+ K.circle(c,525,445,14,K.INK,0);K.circle(c,585,445,14,K.INK,0);
+ K.path(c,p=>{p.moveTo(512,505);p.quadraticCurveTo(555,545,600,505);},null,11);
+ txt(c,'KULMATION',540,840,112,'#ffffff',K.INK,18);
+})();
+// COVER 1640x624: lineup of reel scenes + tagline
+(function(){const c=document.getElementById('cover').getContext('2d');const W=1640,H=624;
+ const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#ffe27a');g.addColorStop(1,'#ff9b5a');c.fillStyle=g;c.fillRect(0,0,W,H);
+ c.save();c.globalAlpha=0.15;sunburst(c,820,700,1400,'#ffffff','rgba(0,0,0,0)',30);c.restore();
+ // left: ship with ice; right: mountain; small props across
+ K.with(c,cc=>{K.poly(cc,[[-150,0],[150,0],[110,50],[-110,50]],'#7a4a2a',8);K.stroke(cc,[[0,0],[0,-220]],10,'#5a3a22');K.path(cc,p=>{p.moveTo(8,-210);p.quadraticCurveTo(110,-130,8,-50);p.closePath();},'#f6efe0',7);K.box(cc,-120,-2,70,60,20,'#bfe9ff');},{x:180,y:470,sx:1,sy:1});
+ K.poly(c,[[1360,560],[1480,330],[1530,380],[1600,280],[1700,560]],'#8a93a6',8);K.poly(c,[[1600,280],[1570,330],[1600,320],[1630,340]],'#ffffff',0);
+ // matka
+ K.with(c,cc=>{K.path(cc,p=>{p.moveTo(-40,-200);p.bezierCurveTo(-50,-170,-150,-160,-140,-90);p.bezierCurveTo(-130,-20,-60,0,0,0);p.bezierCurveTo(60,0,130,-20,140,-90);p.bezierCurveTo(150,-160,50,-170,40,-200);p.closePath();},'#c4683c',8);},{x:1330,y:600,sx:0.75,sy:0.75});
+ // X-ray hand panel
+ K.rrect(c,330,400,150,200,14,'#0b1733',8);c.save();c.translate(0,70);c.strokeStyle='#bfe9ff';c.lineWidth=8;c.lineCap='round';[[-40,-60],[-15,-75],[10,-75],[35,-60]].forEach(([x,y])=>{c.beginPath();c.moveTo(405+x*0.6,470);c.lineTo(405+x,430+y);c.stroke();});c.restore();
+ txt(c,'KULMATION',820,210,170,'#ffffff',K.INK,22);
+ txt(c,'अनसुनी सच्ची कहानियाँ, कार्टून में',820,345,68,'#1d1b22','#ffffff',12,'"Noto Sans Devanagari",'+F,800);
+ K.person(c,{...BOY,x:1130,y:650,s:0.34,t:0.4,mood:'happy',armR:2.6,elbowR:0.3});
+ K.person(c,{skin:'#b5764a',body:'#f4f4f4',legs:'#f4f4f4',hair:'#1d1410',hat:'topi',hatColor:'#fff',moustache:true,x:510,y:650,s:0.34,t:0.2,mood:'laugh',armL:2.4,elbowL:0.4});
+})();
+</script></body></html>

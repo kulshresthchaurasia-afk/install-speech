@@ -1,0 +1,21 @@
+# 0001-photo-host-rate-limit-fallback.md
+id: 1
+title: "Real-photo sourcing has no fallback when the image host blocks or rate-limits the agent"
+status: open
+type: open-source
+skill: []
+proposes_skill: [real-photo-explainer]
+target_file: []
+siblings_checked: "none — no skill family registry exists yet; code-cartoon and narrated-cartoon-shorts draw in code or via AI prompts and never fetch photos"
+area: "asset sourcing step of a photo-based explainer reel"
+date: 2026-12-08
+session_context: "carrier arrested-landing explainer rebuilt from public-domain US Navy photos on Wikimedia Commons"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "run — curl to upload.wikimedia.org returned HTTP 429 with retry-after 600, repeated for about 2 hours"
+next_actor: review
+use_evidence:
+escalated:
+---

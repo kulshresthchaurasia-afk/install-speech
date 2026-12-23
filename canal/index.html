@@ -1,0 +1,210 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Panama locks 3D</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const W = 1080, H = 1920;
+const DURS = [6.759, 5.725, 5.667, 4.506, 6.712, 4.205, 5.296, 5.122, 7.304, 6.271, 5.714, 4.263];
+const TEXT = ["जहाज़ पहाड़ नहीं चढ़ सकता। फिर भी पनामा नहर में, हर दिन जहाज़, छब्बीस मीटर ऊपर चढ़ते हैं।", "क्योंकि आप, समुद्र और ऊपर की झील के बीच, पानी की एक सीढ़ी बनाते हैं।", "हर सीढ़ी एक विशाल डिब्बा है, जिसके दोनों तरफ़, बड़े बड़े फाटक लगे हैं।", "जहाज़ अंदर आता है, और पीछे का फाटक बंद हो जाता है।", "अब ऊपर की झील का पानी, ज़मीन के नीचे बनी सुरंगों से होकर, अपने आप डिब्बे में भरने लगता है।", "न कोई पंप, न कोई मोटर। सिर्फ़ गुरुत्वाकर्षण।", "पानी चढ़ता है, और हज़ारों टन का जहाज़, उसके साथ ऊपर उठ जाता है।", "जब पानी अगली सीढ़ी के बराबर हो जाता है, तो आगे का फाटक खुलता है।", "किनारे पर चलते छोटे बिजली के इंजन, जहाज़ को दीवारों से टकराने नहीं देते। इन्हें कहते हैं, खच्चर!", "तीन सीढ़ियाँ चढ़कर जहाज़ झील में पहुँचता है, और दूसरी तरफ़, ऐसे ही नीचे उतर जाता है।", "पर हर जहाज़ के साथ, झील का करोड़ों लीटर मीठा पानी, समुद्र में बह जाता है।", "ऐसी ही अनसुनी कहानियों के लिए, कुलमेशन को फ़ॉलो कीजिए।"];
+const S = []; { let a = 0; DURS.forEach(d => { S.push(a); a += d; }); S.push(a); }
+const TOTAL = S[S.length - 1];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u;
+const sm = u => { u = clamp(u); return u * u * (3 - 2 * u); }, seg = (t, a, b) => sm((t - a) / (b - a));
+
+/* ---------- renderer, scene, sky ---------- */
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setSize(W, H); gl.setPixelRatio(1); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; gl.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 512; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#2f78c8'); g.addColorStop(0.55, '#7fb8e6'); g.addColorStop(1, '#d8ecf6'); x.fillStyle = g; x.fillRect(0, 0, 4, 512);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; scene.background = tx; }
+scene.fog = new THREE.Fog(0xcfe6f3, 260, 900);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.5, 2000);
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0xb59a6a, 1.25));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.set(80, 140, 60); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -140, right: 140, top: 140, bottom: -140, near: 10, far: 500 }); sun.shadow.bias = -0.0006;
+scene.add(sun); scene.add(sun.target);
+
+const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.0, flatShading: true, ...o });
+function box(w, h, d, mat, x, y, z, parent = scene, shadow = true) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; }
+const SAND = M(0xd9b56e), SAND2 = M(0xc79f5a), CONC = M(0xb9b4aa), CONC2 = M(0x9c978e), ROCK = M(0x8a6a48);
+const WATER = new THREE.MeshStandardMaterial({ color: 0x1f8fc4, roughness: 0.12, metalness: 0.15, transparent: true, opacity: 0.86 });
+const SEA = new THREE.MeshStandardMaterial({ color: 0x1a7fb8, roughness: 0.2, metalness: 0.1 });
+
+/* ---------- the canal: sea (+z) -> three chambers -> lake (-z) ---------- */
+const L = [0, 6, 12, 18], WD = 14, FLOOR = -6, ZG = [40, 0, -40, -80];
+const TOP = [8, 14, 20];
+// see-through materials for the cut-away shot (near side only)
+const NEAR_CONC = M(0xb9b4aa, { transparent: true }), NEAR_SAND = M(0xd9b56e, { transparent: true }), NEAR_ROCK = M(0x8a6a48, { transparent: true });
+box(900, 2, 900, SAND2, 0, -21, 0);
+box(60, 12, 140, NEAR_ROCK, 30 + 0, -14, -20); box(60, 12, 140, ROCK, -30, -14, -20);
+for (let i = 0; i < 3; i++) { const z = ZG[i] - 20, T = TOP[i];
+  box(WD, 2, 40, CONC2, 0, FLOOR - 1, z);
+  box(4, T + 8, 40, NEAR_CONC, 9, (T - 8) / 2, z); box(4, T + 8, 40, CONC, -9, (T - 8) / 2, z);
+  box(110, T + 10, 40, NEAR_SAND, 11 + 55, (T - 10) / 2, z); box(110, T + 10, 40, SAND, -11 - 55, (T - 10) / 2, z);
+  // rails for the mules on both wall tops
+  [-1, 1].forEach(k => { box(0.4, 0.4, 40, M(0x444444), k * 8.3, T + 0.2, z, scene, false); box(0.4, 0.4, 40, M(0x444444), k * 9.7, T + 0.2, z, scene, false); }); }
+// lake shore and hills; sea and lake surfaces
+box(240, 46, 300, SAND, 140, -3, -230); box(240, 46, 300, SAND, -140, -3, -230);
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 800), SEA); sea.rotation.x = -Math.PI / 2; sea.position.set(0, 0, 440); sea.receiveShadow = true; scene.add(sea);
+const lake = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700), SEA); lake.rotation.x = -Math.PI / 2; lake.position.set(0, L[3], -430); lake.receiveShadow = true; scene.add(lake);
+for (let i = 0; i < 22; i++) { const r = new THREE.Mesh(new THREE.ConeGeometry(30 + (i * 37) % 40, 40 + (i * 53) % 50, 6), M(i % 3 ? 0x5f8f4a : 0x4d7a3c)); r.position.set(-420 + i * 40, 20, -560 - (i * 71) % 120); scene.add(r); }
+for (let i = 0; i < 14; i++) { const tr = new THREE.Group(); const k = new THREE.Mesh(new THREE.ConeGeometry(4, 10, 6), M(0x4f8a3e)); k.position.y = 9; const s = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 5, 5), M(0x6a4a2a)); s.position.y = 2.5; tr.add(k, s);
+  const side = i % 2 ? 1 : -1, zz = -70 + (i >> 1) * 16; tr.position.set(side > 0 ? 125 + (i * 13) % 40 : -(24 + (i * 13) % 30), TOP[Math.max(0, Math.min(2, Math.floor((40 - zz) / 40)))], zz); tr.traverse(o => { o.castShadow = true; }); scene.add(tr); }
+// clouds
+const cloudMat = M(0xffffff, { roughness: 1 });
+for (let i = 0; i < 12; i++) { const g = new THREE.Group(); for (let j = 0; j < 5; j++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(10 + (j * 7) % 9, 1), cloudMat); s.position.set(j * 13 - 26, (j % 2) * 5, (j * 5) % 8); g.add(s); }
+  g.position.set(-500 + i * 95, 150 + (i * 37) % 70, -300 - (i * 113) % 400); g.scale.set(1.4, 0.8, 1); scene.add(g); }
+
+/* chamber water (scaled boxes) */
+const cw = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.BoxGeometry(WD - 0.2, 1, 39.8), WATER); m.position.z = ZG[i] - 20; m.receiveShadow = true; scene.add(m); return m; });
+function setWater(i, lv) { cw[i].scale.y = lv - FLOOR; cw[i].position.y = FLOOR + (lv - FLOOR) / 2; }
+
+/* mitre gates: two hinged leaves per gate, meeting in a V that points upstream */
+const GATE = M(0x8a4628), RIB = M(0x6a3218);
+const gates = ZG.map((z, k) => { const h = (k === 0 ? TOP[0] : TOP[Math.min(2, k)]) - FLOOR; const a = 0.32, len = 7 / Math.cos(a) + 0.3;
+  const leaves = [1, -1].map(side => { const piv = new THREE.Group(); piv.position.set(side * 7, FLOOR, z); scene.add(piv);
+    const leaf = new THREE.Group(); box(len, h, 1.0, GATE, len / 2, h / 2, 0, leaf);
+    for (let r = 1; r < h / 2.5; r++) box(len - 0.4, 0.35, 1.4, RIB, len / 2, r * 2.5, 0, leaf);
+    box(len, 0.4, 1.6, M(0xe8c84a), len / 2, h + 0.2, 0, leaf); piv.add(leaf);
+    return { piv, side, closed: side > 0 ? Math.PI - a : a, open: Math.PI / 2 }; });
+  return leaves; });
+function setGate(k, open) { gates[k].forEach(l => { l.piv.rotation.y = lerp(l.closed, l.open, open); }); }
+
+/* culvert under the chambers: a pipe from the lake, with ports up into each chamber floor */
+const PIPE = new THREE.MeshStandardMaterial({ color: 0x3a6a8a, roughness: 0.4, transparent: true, opacity: 0.0, depthWrite: false });
+const pipe = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 140, 16, 1, true), PIPE); pipe.rotation.x = Math.PI / 2; pipe.position.set(0, -12, -20); scene.add(pipe);
+const ports = []; [32, 22, 12, -8, -28].forEach(z => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 6, 10, 1, true), PIPE); p.position.set(0, -9, z); scene.add(p); ports.push(z); });
+const DROP = new THREE.MeshStandardMaterial({ color: 0x9fe4ff, emissive: 0x3aa8e0, emissiveIntensity: 0.6, transparent: true, opacity: 0 });
+const drops = []; for (let i = 0; i < 70; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), DROP); scene.add(d); drops.push(d); }
+
+/* container ship */
+function hullShape() { const s = new THREE.Shape(); s.moveTo(-5, -14); s.lineTo(5, -14); s.lineTo(5, 5); s.quadraticCurveTo(5, 11, 0, 15); s.quadraticCurveTo(-5, 11, -5, 5); s.closePath(); return s; }
+const ship = new THREE.Group(); scene.add(ship);
+{ const part = (y0, h, col) => { const g = new THREE.ExtrudeGeometry(hullShape(), { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, M(col)); m.position.y = y0; m.castShadow = m.receiveShadow = true; ship.add(m); };
+  part(-3.2, 3.4, 0xb8322a); part(0.2, 0.5, 0xf2f2f2); part(0.7, 3.6, 0x1f2f4a);
+  box(9.4, 0.4, 26, M(0x7a2a24), 0, 4.4, -0.5, ship);
+  box(8, 6, 5, M(0xf4f4f0), 0, 7.4, 10.5, ship); box(8.2, 0.9, 5.2, M(0x223344), 0, 9.3, 10.5, ship); box(11, 0.6, 3, M(0xf4f4f0), 0, 10.6, 9.5, ship);
+  box(2.2, 4, 2.2, M(0xd8a020), 0, 12.4, 12.4, ship); box(2.4, 0.8, 2.4, M(0x222222), 0, 14.6, 12.4, ship);
+  const cols = [0xd9483b, 0x2f6fb5, 0x3b9a5a, 0xe0902a, 0x2aa3a3, 0xc9c9c9];
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) for (let h = 0; h < 2 + ((r + c) % 2); h++) box(1.9, 1.9, 3.6, M(cols[(r * 3 + c * 2 + h) % 6]), -2.85 + c * 1.9, 5.6 + h * 1.95, -11 + r * 3.9, ship); }
+
+/* mules: little electric locomotives on the wall tops, with cables to the ship */
+const mules = [], cables = [];
+for (let i = 0; i < 4; i++) { const g = new THREE.Group(); box(2.6, 1.6, 4.6, M(0x9aa6a8), 0, 1.0, 0, g); box(2.4, 1.4, 2.2, M(0x2f6a4a), 0, 2.4, -0.6, g); box(2.5, 0.5, 1.2, M(0x1a1a1a), 0, 2.4, 0.8, g);
+  box(0.6, 0.4, 0.6, M(0xffd23a, { emissive: 0xffc800, emissiveIntensity: 0.6 }), 0, 3.3, -0.6, g); scene.add(g); mules.push(g);
+  const cg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); const ln = new THREE.Line(cg, new THREE.LineBasicMaterial({ color: 0x222222 })); scene.add(ln); cables.push(ln); }
+
+/* worker + control desk on the near wall */
+const worker = new THREE.Group(); scene.add(worker);
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.9, 1.8, 4, 8), M(0x2f5fb0)); body.position.y = 1.9; worker.add(body);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10), M(0xf0c8a0)); head.position.y = 4.1; worker.add(head);
+const hat = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(0xf2c230)); hat.position.y = 4.35; worker.add(hat);
+[-0.32, 0.32].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), M(0x111111)); e.position.set(x, 4.2, -0.78); worker.add(e); });
+const armR = new THREE.Group(); armR.position.set(-1.0, 2.8, 0); const ar = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.5, 3, 6), M(0x2f5fb0)); ar.position.y = -0.9; armR.add(ar); worker.add(armR);
+worker.traverse(o => { if (o.isMesh) o.castShadow = true; });
+worker.position.set(14, TOP[0], 6); worker.rotation.y = Math.PI / 2 + 0.4;
+const desk = new THREE.Group(); box(2.4, 2.4, 3.2, M(0xf2c230), 0, 1.2, 0, desk); const lever = new THREE.Group(); lever.position.set(0, 2.4, 0); box(0.25, 1.6, 0.25, M(0x333333), 0, 0.8, 0, lever); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), M(0xd8302a)); knob.position.y = 1.7; lever.add(knob); desk.add(lever);
+desk.position.set(12.4, TOP[0], 6); scene.add(desk); desk.traverse(o => { if (o.isMesh) o.castShadow = true; });
+
+/* ---------- timeline ---------- */
+function state(t) {
+  const st = { lv: [L[0], L[1], L[2]], g: [1, 0, 0, 0], sz: 140, cut: 0, flow: 0, out: 0, pull: 0, lever: 0 };
+  // ship sails in from the sea and stops in chamber 0
+  st.sz = lerp(150, 20, sm((t - 0) / (S[3] + 3.2)));
+  st.g[0] = 1 - seg(t, S[3] + 2.2, S[4] - 0.2);                     // rear gate closes
+  st.lever = seg(t, S[5] + 0.3, S[5] + 1.0);
+  st.lv[0] = lerp(L[0], L[1], seg(t, S[4] + 1.5, S[7] + 0.6));            // chamber 0 fills by gravity
+  st.cut = seg(t, S[4] - 0.2, S[4] + 0.8) * (1 - seg(t, S[5] + 3.0, S[6] + 0.6));
+  st.flow = seg(t, S[4] + 1.0, S[4] + 2.0) * (1 - seg(t, S[7], S[7] + 0.8));
+  st.g[1] = seg(t, S[7] + 1.4, S[8] - 0.4);                          // front gate opens
+  st.pull = seg(t, S[8] - 0.5, S[8] + 0.5);
+  st.sz = lerp(st.sz, -20, sm((t - S[8] - 0.3) / (DURS[8] - 0.5)));  // mules guide it into chamber 1
+  // time-lapse through chambers 1 and 2 into the lake
+  const a = S[9];
+  st.g[1] = st.g[1] * (1 - seg(t, a + 0.0, a + 0.6));
+  st.lv[1] = lerp(L[1], L[2], seg(t, a + 0.5, a + 1.6)); st.g[2] = seg(t, a + 1.6, a + 2.1) * (1 - seg(t, a + 3.2, a + 3.7));
+  if (t > a + 2.0) st.sz = lerp(-20, -60, seg(t, a + 2.0, a + 3.2));
+  st.lv[2] = lerp(L[2], L[3], seg(t, a + 3.6, a + 4.6)); st.g[3] = seg(t, a + 4.6, a + 5.1);
+  if (t > a + 5.0) st.sz = lerp(-60, -150, seg(t, a + 5.0, S[11] + 4));
+  // the emptied lower chamber drains its fresh water out to the sea
+  st.lv[0] = lerp(st.lv[0], 0, seg(t, S[10] + 0.6, S[11]));
+  st.out = seg(t, S[10] + 0.4, S[10] + 1.2) * (1 - seg(t, S[11] + 0.6, S[11] + 1.6));
+  return st;
+}
+function shipY(z, st) { if (z > 40) return 0; if (z > 0) return st.lv[0]; if (z > -40) return st.lv[1]; if (z > -80) return st.lv[2]; return L[3]; }
+function wallTop(z) { return z > 0 ? TOP[0] : z > -40 ? TOP[1] : TOP[2]; }
+
+/* camera path: one point per shot boundary, joined by a Catmull-Rom curve so the camera glides and never stops */
+const CP = [[[90, 110, 260], [0, 4, -20]], [[110, 70, 140], [0, 6, -20]], [[70, 42, 82], [0, 8, 0]], [[40, 24, 84], [0, 5, 40]], [[46, 26, 52], [0, 4, 22]],
+  [[75, 2, 30], [0, -6, 10]], [[34, 19, 2], [13, 9, 6]], [[30, 15, 42], [0, 8, 18]], [[26, 24, -10], [0, 8, 0]], [[42, 30, -42], [0, 12, -15]],
+  [[110, 80, -30], [0, 12, -70]], [[60, 30, 96], [0, 1, 40]], [[140, 170, 240], [0, 0, -40]]];
+const cpos = new THREE.CatmullRomCurve3(CP.map(p => new THREE.Vector3(...p[0])), false, 'centripetal'), ctgt = new THREE.CatmullRomCurve3(CP.map(p => new THREE.Vector3(...p[1])), false, 'centripetal');
+function camAt(t) { let i = 0; while (i < DURS.length - 1 && t >= S[i + 1]) i++; const u = clamp((t - S[i]) / DURS[i]);
+  // even speed within a shot, gentle ease only at the very start and end of the film
+  const k = (i + u) / DURS.length;
+  const p = cpos.getPoint(clamp(k)), q = ctgt.getPoint(clamp(k)); p.x += Math.sin(t * 0.7) * 0.4; p.y += Math.sin(t * 0.53 + 1) * 0.3; return [p, q]; }
+
+/* ---------- 2D overlay: one-word captions + labels ---------- */
+const out = document.createElement('canvas'); out.width = W; out.height = H; document.body.appendChild(out); const ox = out.getContext('2d');
+const FONT = '"FreeSans","Noto Sans Devanagari",sans-serif';
+const WORDS = TEXT.map((tx, i) => { const ws = tx.replace(/[।!,]/g, ' ').split(/\s+/).filter(Boolean), tot = ws.reduce((a, w) => a + w.length + 2, 0); let a = S[i] + 0.12; const span = DURS[i] - 0.45;
+  return ws.map(w => { const d = span * (w.length + 2) / tot, r = [w, a, a + d]; a += d; return r; }); }).flat();
+function proj(v) { const p = new THREE.Vector3(...v).project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z < 1]; }
+function tag(txt, v, a, col = '#ffffff', size = 56, dy = 0) { if (a <= 0) return; const [x, y, ok] = proj(v); if (!ok) return; ox.save(); ox.globalAlpha = a; ox.font = `700 ${size}px ${FONT}`; ox.textAlign = 'center'; ox.textBaseline = 'middle';
+  const w = ox.measureText(txt).width + 40; ox.fillStyle = 'rgba(15,25,40,0.78)'; ox.beginPath(); ox.roundRect(x - w / 2, y - size * 0.8 + dy, w, size * 1.6, size * 0.5); ox.fill(); ox.fillStyle = col; ox.fillText(txt, x, y + dy); ox.restore(); }
+function overlay(t, st) {
+  ox.clearRect(0, 0, W, H); ox.drawImage(gl.domElement, 0, 0);
+  const sh = (() => { let i = 0; while (i < DURS.length - 1 && t >= S[i + 1]) i++; return i; })(), u = t - S[sh];
+  if (sh === 0) { const a = seg(u, 1.6, 2.4); tag('समुद्र', [0, 2, 90], a, '#9fe0ff'); tag('झील', [0, L[3] + 2, -120], seg(u, 2.4, 3.2), '#9fe0ff');
+    const h = seg(u, 3.8, 4.8); if (h > 0) { const [x1, y1] = proj([40, 0, 40]), [x2, y2] = proj([40, L[3], -80]); ox.save(); ox.globalAlpha = h; ox.strokeStyle = '#ffd23a'; ox.lineWidth = 10; ox.setLineDash([22, 14]);
+      ox.beginPath(); ox.moveTo(x1, y1); ox.lineTo(x1, lerp(y1, y2, h)); ox.stroke(); ox.restore(); tag('26 मीटर ↑', [40, 6, 40], h, '#ffd23a', 64, -40); } }
+  if (sh === 1) { ['1', '2', '3'].forEach((n, i) => tag('सीढ़ी ' + n, [0, TOP[i] + 4, ZG[i] - 20], seg(u, 1.4 + i * 0.6, 2.0 + i * 0.6), '#ffd23a', 50)); }
+  if (sh === 2) { tag('फाटक', [0, TOP[0] + 3, 40], seg(u, 2.6, 3.2), '#ffb08a', 56); }
+  if (sh === 4) { tag('झील से पानी', [0, -12, -40], seg(u, 1.6, 2.4), '#9fe4ff', 50); }
+  if (sh === 5) { [['पंप', 0.2], ['मोटर', 1.0]].forEach(([w, d], i) => { const a = seg(u, d, d + 0.4); if (a <= 0) return; const x = 330 + i * 420, y = 520; ox.save(); ox.globalAlpha = a;
+      ox.fillStyle = 'rgba(15,25,40,0.8)'; ox.beginPath(); ox.roundRect(x - 170, y - 70, 340, 140, 40); ox.fill(); ox.font = `700 72px ${FONT}`; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillStyle = '#fff'; ox.fillText(w, x, y);
+      const c = seg(u, d + 0.35, d + 0.6); ox.strokeStyle = '#ff3b30'; ox.lineWidth = 16; ox.lineCap = 'round'; ox.beginPath(); ox.moveTo(x - 140, y - 50); ox.lineTo(lerp(x - 140, x + 140, c), lerp(y - 50, y + 50, c)); ox.stroke(); ox.restore(); });
+    const g = seg(u, 2.4, 2.9); if (g > 0) { ox.save(); ox.globalAlpha = g; ox.font = `800 84px ${FONT}`; ox.textAlign = 'center'; ox.fillStyle = '#ffd23a'; ox.strokeStyle = '#1a1a1a'; ox.lineWidth = 12; ox.lineJoin = 'round';
+      ox.strokeText('गुरुत्वाकर्षण ↓', W / 2, 760); ox.fillText('गुरुत्वाकर्षण ↓', W / 2, 760); ox.restore(); } }
+  if (sh === 6) { tag('≈ 9 मीटर ↑', [0, st.lv[0] + 10, 20], seg(u, 1.0, 1.6), '#ffd23a', 58); }
+  if (sh === 8) { tag('खच्चर', [9, wallTop(mules[0].position.z) + 6, mules[0].position.z], seg(u, 4.6, 5.2), '#ffd23a', 62); }
+  if (sh === 10) { tag('करोड़ों लीटर', [0, 6, 52], seg(u, 2.2, 2.9), '#9fe4ff', 62); }
+  // one big word at a time, like the reference
+  const cur = WORDS.find(w => t >= w[1] && t < w[2]);
+  if (cur && sh < 11) { const p = clamp((t - cur[1]) / 0.12), s = 0.8 + 0.2 * (1 - Math.pow(1 - p, 3)); const idx = WORDS.indexOf(cur);
+    ox.save(); ox.translate(W / 2, 1290); ox.scale(s, s); ox.font = `800 92px ${FONT}`; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.lineJoin = 'round';
+    ox.strokeStyle = 'rgba(0,0,0,0.85)'; ox.lineWidth = 16; ox.strokeText(cur[0], 0, 0); ox.fillStyle = idx % 3 === 1 ? '#ffd23a' : '#ffffff'; ox.fillText(cur[0], 0, 0); ox.restore(); }
+  if (sh === 11) { const a = seg(u, 0.2, 0.9); ox.save(); ox.globalAlpha = a; ox.fillStyle = 'rgba(10,20,35,0.55)'; ox.fillRect(0, 0, W, H);
+    ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.font = `900 120px ${FONT}`; ox.fillStyle = '#ffffff'; ox.fillText('KULMATION', W / 2, 860 - (1 - a) * 30);
+    ox.font = `700 50px ${FONT}`; ox.fillStyle = '#ffd23a'; ox.fillText('अनसुनी सच्ची कहानियाँ', W / 2, 960);
+    const b = seg(u, 1.2, 1.7); ox.globalAlpha = a * b; ox.fillStyle = '#ff6a2a'; ox.beginPath(); ox.roundRect(W / 2 - 210, 1080, 420, 120, 60); ox.fill(); ox.fillStyle = '#fff'; ox.font = `800 60px ${FONT}`; ox.fillText('+ FOLLOW', W / 2, 1142); ox.restore(); }
+  const f0 = 1 - seg(t, 0, 0.6), f1 = seg(t, TOTAL - 0.6, TOTAL); if (f0 + f1 > 0) { ox.fillStyle = `rgba(0,0,0,${Math.max(f0, f1)})`; ox.fillRect(0, 0, W, H); }
+}
+
+/* ---------- draw one frame ---------- */
+function draw(t) {
+  const st = state(t);
+  [0, 1, 2].forEach(i => setWater(i, st.lv[i])); st.g.forEach((o, k) => setGate(k, o));
+  ship.position.set(0, shipY(st.sz, st) + Math.sin(t * 1.3) * 0.08, st.sz); ship.rotation.z = Math.sin(t * 0.9) * 0.008;
+  // mules ride the wall tops beside the ship once they take the lines
+  const mz = [st.sz - 10, st.sz + 8]; mules.forEach((m, i) => { const side = i % 2 ? -1 : 1, z = clamp(mz[i >> 1], -78, 38) + (st.pull < 1 ? (1 - st.pull) * 20 * (i >> 1 ? 1 : -1) : 0);
+    m.position.set(side * 9, wallTop(z), z); m.visible = t > S[7]; const a = new THREE.Vector3(side * 9, wallTop(z) + 1.5, z), b = new THREE.Vector3(side * 4.6, ship.position.y + 4.6, st.sz + (i >> 1 ? 8 : -9));
+    cables[i].geometry.setFromPoints([a, b]); cables[i].visible = m.visible && st.pull > 0.05 && st.sz > -80; });
+  // cut-away: the near wall, near land and bedrock fade so the culvert shows
+  [NEAR_CONC, NEAR_SAND, NEAR_ROCK].forEach(m => { m.opacity = 1 - 0.82 * st.cut; m.depthWrite = st.cut < 0.5; });
+  PIPE.opacity = 0.75 * st.cut;
+  const flow = Math.max(st.flow * st.cut > 0 ? st.flow : 0, st.out); DROP.opacity = 0.95 * Math.max(st.flow * Math.max(st.cut, 0.0), st.out);
+  drops.forEach((d, i) => { const ph = (t * 0.45 + i / drops.length) % 1;
+    if (st.out > 0) { // fresh water pours out through the sea gate
+      const r = (i * 37 % 100) / 100; d.position.set(-6 + r * 12, lerp(st.lv[0] + 0.5, 0.3, ph), 40 + ph * 30); d.visible = true; return; }
+    const pz = ports[i % 3]; if (ph < 0.75) d.position.set(Math.sin(i) * 0.8, -12 + Math.cos(i * 3) * 0.6, lerp(-85, pz, ph / 0.75)); else d.position.set(Math.sin(i) * 0.5, lerp(-12, -5.5, (ph - 0.75) / 0.25), pz); d.visible = flow > 0; });
+  lever.rotation.z = -0.9 * st.lever; armR.rotation.x = -1.2 * st.lever + Math.sin(t * 2) * 0.05;
+  const [p, q] = camAt(t); cam.position.copy(p); cam.lookAt(q);
+  sun.target.position.set(q.x, 0, q.z); sun.position.set(q.x + 80, 140, q.z + 60);
+  gl.render(scene, cam); overlay(t, st);
+}
+window.ready = true; window.TOTAL = TOTAL; window.draw = draw; window.frame = (t, q = 0.88) => { draw(t); return out.toDataURL('image/jpeg', q); };
+gl.domElement.style.display = 'none';
+</script></body></html>

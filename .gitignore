@@ -1,0 +1,30 @@
+# Installed packages and downloaded models
+node_modules/
+piper-voices/
+
+# Build output: rendered videos, frame dumps, logs, zips, test audio
+*.mp4
+*.zip
+*.log
+snap/
+kulmation-reels/out/
+carrier/wiki/th/
+carrier/photos/
+*.wav
+!kulmation-reels/build/bed.wav
+goonj-*voice-preview.mp3
+hindi_gtts.mp3
+
+# Other people's copyrighted media (song, reference reels and frames from them)
+arz/song.mp3
+arz/*.html
+references/*.png
+ref2/
+ref3/
+
+# Local secrets, if any ever appear
+.env
+.env.*
+*.pem
+*.key
+!task-observer-workspace/**/*.log

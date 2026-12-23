@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<script src="narr.js"></script><script src="plan.js"></script>
+<script>
+const W = 1080, H = 1920, DURS = [9.208, 8.698, 3.949, 4.309, 4.1, 6.852, 4.263, 5.551, 4.936, 4.332, 4.216];
+const S = DURS.reduce((a, d) => (a.push(a[a.length - 1] + d), a), [0]), TOTAL = S[S.length - 1]; window.TOTAL = TOTAL;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, seg = (t, a, b) => clamp((t - a) / (b - a));
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, sm = k => k * k * (3 - 2 * k);
+const FONT = '"FreeSans","Noto Sans Devanagari",sans-serif';
+/* clips: [image, start, end, from [cx,cy,zoom], to [cx,cy,zoom]] — cx,cy are 0..1 in the photo, zoom 1 = photo height fills frame */
+const XF = 0.7;
+const CLIPS = window.CLIPS;
+const imgs = {}; let left = 0;
+const cv = document.createElement('canvas'); cv.width = W; cv.height = H; document.body.appendChild(cv); const c = cv.getContext('2d');
+const grain = document.createElement('canvas'); grain.width = grain.height = 512; { const g = grain.getContext('2d'), d = g.createImageData(512, 512); for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (Math.random() - .5) * 90; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }
+const blurs = {};
+CLIPS.forEach(cl => { if (imgs[cl[0]]) return; left++; const im = new Image(); im.onload = () => { // small blurred copy for the background fill
+    const b = document.createElement('canvas'); b.width = 270; b.height = 480; const g = b.getContext('2d'); const s = Math.max(270 / im.width, 480 / im.height); g.filter = 'blur(10px) brightness(0.55)'; g.drawImage(im, (270 - im.width * s) / 2, (480 - im.height * s) / 2, im.width * s, im.height * s); blurs[cl[0]] = b;
+    if (--left === 0) window.ready = true; }; im.src = 'photos/' + cl[0] + '.jpg'; imgs[cl[0]] = im; });
+function drawClip(cl, t, a) { const [n, t0, t1, f, to] = cl, im = imgs[n]; const k = ease(seg(t, t0 - XF / 2, t1 + XF / 2));
+  const cx = lerp(f[0], to[0], k), cy = lerp(f[1], to[1], k), z = lerp(f[2], to[2], k);
+  const s = H / im.height * z, w = im.width * s, h = im.height * s; let x = W / 2 - cx * w, y = H / 2 - cy * h;
+  x = Math.min(0, Math.max(W - w, x)); y = Math.min(0, Math.max(H - h, y)); // never show an edge when the photo covers the frame
+  c.save(); c.globalAlpha = a; if (w < W || h < H) { c.drawImage(blurs[n], 0, 0, W, H); x = (W - w) / 2 + (0.5 - cx) * Math.max(0, w - W); y = (H - h) / 2; }
+  c.drawImage(im, x, y, w, h); c.restore(); }
+const WORDS = STORY.shots.map((s, i) => { const ws = s.text.replace(/[।!?,]/g, ' ').split(/\s+/).filter(Boolean), tot = ws.reduce((a, w) => a + w.length + 2, 0); let a = S[i] + 0.12; const span = DURS[i] - 0.45;
+  return ws.map(w => { const d = span * (w.length + 2) / tot, r = [w, a, a + d]; a += d; return r; }); }).flat();
+function pill(txt, x, y, a, col = '#fff', size = 64, bg = 'rgba(10,16,26,0.78)') { if (a <= 0) return; c.save(); c.globalAlpha = a; c.font = `800 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const w = c.measureText(txt).width + size * 0.9, s = 0.85 + 0.15 * sm(a); c.translate(x, y); c.scale(s, s); c.fillStyle = bg; c.beginPath(); c.roundRect(-w / 2, -size * 0.85, w, size * 1.7, size * 0.5); c.fill(); c.fillStyle = col; c.fillText(txt, 0, 2); c.restore(); }
+function big(txt, x, y, a, col = '#ffd23a', size = 110) { if (a <= 0) return; c.save(); c.globalAlpha = a; c.font = `900 ${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  const s = 0.8 + 0.2 * sm(a); c.translate(x, y); c.scale(s, s); c.strokeStyle = 'rgba(0,0,0,0.9)'; c.lineWidth = size * 0.16; c.strokeText(txt, 0, 0); c.fillStyle = col; c.fillText(txt, 0, 0); c.restore(); }
+function ring(x, y, r, a) { if (a <= 0) return; c.save(); c.globalAlpha = a; c.strokeStyle = '#ffd23a'; c.lineWidth = 9; c.setLineDash([24, 14]); c.lineDashOffset = -performance.now() / 30; c.beginPath(); c.arc(x, y, r * (1.3 - 0.3 * sm(a)), 0, 7); c.stroke(); c.restore(); }
+window.LABELS = window.LABELS || (() => {});
+window.frame = (t, q = 0.9) => {
+  c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  CLIPS.forEach(cl => { const a = Math.min(seg(t, cl[1] - XF / 2, cl[1] + XF / 2), 1 - seg(t, cl[2] - XF / 2, cl[2] + XF / 2)); if (a > 0) drawClip(cl, t, cl[1] <= 0 ? (t < cl[2] ? 1 : a) : a); });
+  // grade: slight teal shadows / warm highs, vignette, grain
+  c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,160,90,0.18)'; c.fillRect(0, 0, W, H); c.restore();
+  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.6)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  const lb = c.createLinearGradient(0, H * 0.58, 0, H * 0.8); lb.addColorStop(0, 'rgba(0,0,0,0)'); lb.addColorStop(0.5, 'rgba(0,0,0,0.35)'); lb.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = lb; c.fillRect(0, H * 0.58, W, H * 0.22);
+  c.save(); c.globalAlpha = 0.07; c.globalCompositeOperation = 'overlay'; const ox = (t * 977) % 512 | 0, oy = (t * 613) % 512 | 0; c.translate(-ox, -oy); for (let x = 0; x < W + 512; x += 512) for (let y = 0; y < H + 512; y += 512) c.drawImage(grain, x, y); c.restore();
+  const sh = (() => { let i = 0; while (i < DURS.length - 1 && t >= S[i + 1]) i++; return i; })();
+  LABELS(t, sh, t - S[sh], { pill, big, ring, c, W, H, seg, sm, lerp, clamp, FONT });
+  const cur = WORDS.find(w => t >= w[1] && t < w[2]);
+  if (cur && sh < 10) { const p = clamp((t - cur[1]) / 0.12), s = 0.8 + 0.2 * (1 - Math.pow(1 - p, 3)), idx = WORDS.indexOf(cur);
+    c.save(); c.translate(W / 2, 1300); c.scale(s, s); c.font = `800 96px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.strokeStyle = 'rgba(0,0,0,0.9)'; c.lineWidth = 16; c.strokeText(cur[0], 0, 0); c.fillStyle = idx % 3 === 1 ? '#ffd23a' : '#fff'; c.fillText(cur[0], 0, 0); c.restore(); }
+  c.save(); c.globalAlpha = 0.6; c.font = `600 26px ${FONT}`; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText('Photos: U.S. Navy (public domain)', W - 30, H - 30); c.restore();
+  const f0 = 1 - seg(t, 0, 0.5), f1 = seg(t, TOTAL - 0.5, TOTAL); if (f0 + f1 > 0) { c.fillStyle = `rgba(0,0,0,${Math.max(f0, f1)})`; c.fillRect(0, 0, W, H); }
+  return cv.toDataURL('image/jpeg', q); };
+</script></body></html>

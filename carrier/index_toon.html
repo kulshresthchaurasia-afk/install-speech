@@ -1,0 +1,205 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Carrier landing 3D</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const W = 1080, H = 1920;
+const DURS = [9.208, 8.698, 3.949, 4.309, 4.1, 6.852, 4.263, 5.551, 4.936, 4.332, 4.216];
+const TEXT = ["आप एक लड़ाकू विमान उड़ा रहे हैं, ढाई सौ किलोमीटर प्रति घंटे की रफ़्तार से। और आपको उतरना है, समुद्र में तैरते एक जहाज़ पर।", "हवाई अड्डे पर उतरने के लिए, आम तौर पर दो किलोमीटर से लंबा रनवे होता है। पर यहाँ, रुकने के लिए सिर्फ़ सौ मीटर के आसपास।", "इसलिए विमान के पीछे लगा होता है, एक मज़बूत हुक।", "और डेक पर बिछे होते हैं, तीन या चार मोटे स्टील के तार।", "आपका काम है, हुक से इनमें से एक तार को पकड़ना।", "ये तार, डेक के नीचे लगी बड़ी मशीनों से जुड़े होते हैं, जो विमान की सारी रफ़्तार सोख लेती हैं।", "और सिर्फ़ दो सेकंड में, विमान ढाई सौ से ज़ीरो पर आ जाता है!", "पर सबसे अजीब बात? ज़मीन छूते ही पायलट, इंजन को पूरी ताक़त पर चला देता है।", "क्योंकि अगर हुक कोई तार न पकड़ पाए, तो विमान को तुरंत फिर से उड़ना होगा।", "इसीलिए जहाज़ पर लैंडिंग को, कंट्रोल्ड क्रैश भी कहा जाता है।", "ऐसी ही अनसुनी कहानियों के लिए, कुलमेशन को फ़ॉलो कीजिए।"];
+const S = []; { let a = 0; DURS.forEach(d => { S.push(a); a += d; }); S.push(a); }
+const TOTAL = S[S.length - 1];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, u) => a + (b - a) * u;
+const sm = u => { u = clamp(u); return u * u * (3 - 2 * u); }, seg = (t, a, b) => sm((t - a) / (b - a));
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* ---------- renderer: cel-shaded comic look ---------- */
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+gl.setSize(W, H); gl.setPixelRatio(1); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+{ const c = document.createElement('canvas'); c.width = 4; c.height = 512; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#23265e'); g.addColorStop(0.35, '#6a3d86'); g.addColorStop(0.6, '#d45f7a'); g.addColorStop(0.8, '#ff9a5a'); g.addColorStop(1, '#ffd08a');
+  x.fillStyle = g; x.fillRect(0, 0, 4, 512); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; scene.background = tx; }
+scene.fog = new THREE.Fog(0xf0a07a, 500, 2600);
+const cam = new THREE.PerspectiveCamera(48, W / H, 0.5, 6000);
+scene.add(new THREE.HemisphereLight(0x8a7ad8, 0x2a2440, 1.1));
+const sun = new THREE.DirectionalLight(0xffb27a, 3.0); sun.position.set(-120, 90, -260); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, near: 10, far: 900 }); sun.shadow.bias = -0.0008; scene.add(sun); scene.add(sun.target);
+// three-tone ramp for toon shading
+const ramp = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+const T = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: ramp, ...o });
+const INK = new THREE.MeshBasicMaterial({ color: 0x14101e, side: THREE.BackSide });
+/* mesh with a black ink outline (inverted hull) */
+function mk(geo, mat, parent, { x = 0, y = 0, z = 0, ol = 0.035, shadow = true } = {}) {
+  geo.computeBoundingSphere(); const g = new THREE.Group(); g.position.set(x, y, z); const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; g.add(m);
+  if (ol) { const o = new THREE.Mesh(geo, INK); const r = geo.boundingSphere.radius, k = 1 + Math.min(ol, 0.6 / Math.max(r, 0.1)); o.scale.setScalar(k); o.position.copy(geo.boundingSphere.center).multiplyScalar(1 - k); g.add(o); }
+  parent.add(g); g.mesh = m; return g; }
+const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
+/* ---------- sea, sun, wake, whitecaps ---------- */
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), T(0x2c4f8a)); sea.rotation.x = -Math.PI / 2; sea.receiveShadow = true; scene.add(sea);
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(160, 48), new THREE.MeshBasicMaterial({ color: 0xffe2a0, fog: false })); sunDisc.position.set(400, 140, -3200); scene.add(sunDisc);
+const glint = new THREE.Mesh(new THREE.PlaneGeometry(260, 2600), new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.35, fog: false })); glint.rotation.x = -Math.PI / 2; glint.position.set(330, 0.3, -1900); scene.add(glint);
+const FOAM = new THREE.MeshBasicMaterial({ color: 0xf2f4ff, transparent: true, opacity: 0.85 });
+const caps = []; for (let i = 0; i < 160; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 6), FOAM); m.rotation.x = -Math.PI / 2; m.scale.set(4 + (i * 7) % 9, 1.2, 1); scene.add(m); caps.push(m); }
+const wake = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xe8f0ff, transparent: true, opacity: 0.55 })); scene.add(wake);
+{ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-30, 0.4, 150, 30, 0.4, 150, -120, 0.4, 900, 120, 0.4, 900], 3)); g.setIndex([0, 2, 1, 1, 2, 3]); wake.geometry = g; }
+
+/* ---------- aircraft carrier (deck at y = 20, stern +z, bow -z) ---------- */
+const DECK = 20, ship = new THREE.Group(); scene.add(ship);
+{ const s = new THREE.Shape(); s.moveTo(-30, 160); s.lineTo(30, 160); s.lineTo(32, -60); s.quadraticCurveTo(26, -150, 0, -175); s.quadraticCurveTo(-26, -150, -32, -60); s.closePath();
+  const hg = new THREE.ExtrudeGeometry(s, { depth: 26, bevelEnabled: false }); hg.rotateX(-Math.PI / 2); hg.translate(0, -8, 0); mk(hg, T(0x6f7884), ship, { ol: 0.004 });
+  const bg = new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: false }); bg.rotateX(-Math.PI / 2); bg.translate(0, -8, 0); mk(bg, T(0x9a3030), ship, { ol: 0 }); }
+const DECKMAT = T(0x3a3f4a, { transparent: true }), HULLNEAR = T(0x6f7884, { transparent: true });
+mk(BX(76, 2, 336), DECKMAT, ship, { y: DECK - 1, z: -6, ol: 0.004 });
+const LINEW = new THREE.MeshBasicMaterial({ color: 0xf4f4f4 }), LINEY = new THREE.MeshBasicMaterial({ color: 0xffd23a });
+for (let z = 150; z > -160; z -= 16) { const m = new THREE.Mesh(BX(0.9, 0.1, 8), LINEW); m.position.set(0, DECK + 0.05, z); ship.add(m); }
+[-24, 24].forEach(x => { const m = new THREE.Mesh(BX(0.7, 0.1, 300), LINEY); m.position.set(x, DECK + 0.05, -6); ship.add(m); });
+{ const m = new THREE.Mesh(BX(48, 0.1, 1.2), LINEW); m.position.set(0, DECK + 0.05, 140); ship.add(m); }
+// island tower
+mk(BX(16, 26, 46), T(0x7a838f), ship, { x: 30, y: DECK + 13, z: -30 });
+mk(BX(16.4, 3, 46.4), T(0x1c2230), ship, { x: 30, y: DECK + 20, z: -30, ol: 0 });
+mk(BX(10, 12, 22), T(0x7a838f), ship, { x: 30, y: DECK + 32, z: -34 });
+mk(new THREE.CylinderGeometry(0.8, 0.8, 22, 6), T(0x555a66), ship, { x: 30, y: DECK + 49, z: -36 });
+const radar = mk(BX(9, 1.5, 1.2), T(0xd8dde4), ship, { x: 30, y: DECK + 56, z: -36 });
+mk(new THREE.BoxGeometry(5, 4, 0.6), T(0xffffff), ship, { x: 38.4, y: DECK + 13, z: -18, ol: 0 });
+// arresting wires (4), with deck sheaves
+const WZ = [118, 106, 94, 82], WX = 22;
+const STEEL = T(0x2a2a30), wires = [];
+function rodBetween(m, a, b) { const d = b.clone().sub(a), L = d.length(); m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }
+WZ.forEach((z, i) => { const segA = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1, 6), STEEL), segB = segA.clone(); scene.add(segA, segB); wires.push([segA, segB]);
+  [-1, 1].forEach(k => mk(BX(3, 1.6, 3), T(0xffd23a), ship, { x: k * WX, y: DECK + 0.8, z })); });
+function setWire(i, mid) { const a = V(-WX, DECK + 0.5, WZ[i]), b = V(WX, DECK + 0.5, WZ[i]); const m = mid || V(0, DECK + 0.5, WZ[i]); rodBetween(wires[i][0], a, m); rodBetween(wires[i][1], m, b); }
+// machines under the deck (shown in the cut-away)
+const ENG = T(0xd9902a, { transparent: true, opacity: 0 }), CAB = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0 });
+const machines = new THREE.Group(); scene.add(machines);
+[-12, 12].forEach(x => { const c = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 60, 14), ENG); c.rotation.x = Math.PI / 2; c.position.set(x, 9, 60); machines.add(c);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 30, 10), T(0xc8ccd4, { transparent: true, opacity: 0 })); p.rotation.x = Math.PI / 2; p.position.set(x, 9, 100); machines.add(p); });
+const mcab = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1, 5), CAB); machines.add(m); mcab.push(m); }
+
+/* ---------- fighter jet (nose -z) ---------- */
+function makeJet(col = 0x8a95a3) {
+  const j = new THREE.Group(), body = T(col), dark = T(0x3a3f4a);
+  const fus = new THREE.CylinderGeometry(1.0, 1.25, 13, 10); fus.rotateX(Math.PI / 2); mk(fus, body, j, { ol: 0.05 });
+  const nose = new THREE.ConeGeometry(1.0, 4.5, 10); nose.rotateX(-Math.PI / 2); mk(nose, body, j, { z: -8.7, ol: 0.05 });
+  const can = new THREE.SphereGeometry(0.95, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2); can.scale(1, 0.9, 2.6); mk(can, T(0x5fd0ff, { emissive: 0x103040 }), j, { y: 0.7, z: -4.2, ol: 0.06 });
+  const wing = new THREE.Shape(); wing.moveTo(0, -2); wing.lineTo(6.5, 2.6); wing.lineTo(6.5, 4.0); wing.lineTo(0, 4.4); wing.closePath();
+  [1, -1].forEach(k => { const g = new THREE.ExtrudeGeometry(wing, { depth: 0.3, bevelEnabled: false }); g.rotateX(Math.PI / 2); if (k < 0) g.scale(-1, 1, 1); mk(g, body, j, { y: -0.1, z: -0.2, ol: 0.03 }); });
+  const st = new THREE.Shape(); st.moveTo(0, 0); st.lineTo(3.2, 1.5); st.lineTo(3.2, 2.6); st.lineTo(0, 2.8); st.closePath();
+  [1, -1].forEach(k => { const g = new THREE.ExtrudeGeometry(st, { depth: 0.25, bevelEnabled: false }); g.rotateX(Math.PI / 2); if (k < 0) g.scale(-1, 1, 1); mk(g, body, j, { y: -0.2, z: 4.4, ol: 0.03 });
+    const f = new THREE.Shape(); f.moveTo(0, 0); f.lineTo(2.8, 0); f.lineTo(1.4, 4.2); f.lineTo(0.2, 4.2); f.closePath(); const fg = new THREE.ExtrudeGeometry(f, { depth: 0.22, bevelEnabled: false }); fg.rotateY(-Math.PI / 2); fg.rotateZ(k * 0.35);
+    mk(fg, body, j, { x: k * 0.9, y: 0.8, z: 3.6, ol: 0.03 }); });
+  [-0.6, 0.6].forEach(x => { const e = new THREE.CylinderGeometry(0.62, 0.55, 1.4, 10); e.rotateX(Math.PI / 2); mk(e, dark, j, { x, y: -0.1, z: 6.9, ol: 0.05 }); });
+  // afterburner flames
+  const fl = [], FL = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.9 }), FC = new THREE.MeshBasicMaterial({ color: 0xfff2b0 });
+  [-0.6, 0.6].forEach(x => { const g = new THREE.Group(); const o = new THREE.Mesh(new THREE.ConeGeometry(0.55, 4, 10), FL); o.rotation.x = -Math.PI / 2; o.position.z = 2; const c = new THREE.Mesh(new THREE.ConeGeometry(0.3, 2.4, 8), FC); c.rotation.x = -Math.PI / 2; c.position.z = 1.2; g.add(o, c); g.position.set(x, -0.1, 7.6); j.add(g); fl.push(g); });
+  // tail hook on a hinge under the tail
+  const hook = new THREE.Group(); hook.position.set(0, -1.1, 5.2); const arm = mk(BX(0.3, 0.3, 4.2), T(0xffd23a), hook, { z: 2.1, ol: 0.08 }); const tip = mk(BX(0.6, 0.9, 0.5), T(0x222222), hook, { y: -0.3, z: 4.2, ol: 0.08 }); j.add(hook);
+  // landing gear
+  [[0, -1.6, -6], [-1.6, -1.6, 0.5], [1.6, -1.6, 0.5]].forEach(([x, y, z]) => { mk(BX(0.3, 1.6, 0.3), dark, j, { x, y: y + 0.4, z, ol: 0 }); mk(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 10).rotateZ(Math.PI / 2), T(0x1a1a1a), j, { x, y: y - 0.4, z, ol: 0 }); });
+  j.fl = fl; j.hook = hook; return j; }
+const jet = makeJet(); scene.add(jet);
+// parked jets near the bow, for scale
+[[-18, -110, 0.6], [-18, -128, 0.6], [-18, -146, 0.6], [12, -140, -0.5]].forEach(([x, z, r]) => { const p = makeJet(0x7a8592); p.position.set(x, DECK + 2.1, z); p.rotation.y = r; p.hook.rotation.x = 0; p.fl.forEach(f => f.visible = false); scene.add(p); });
+// deck crew in coloured shirts
+[[-30, 60, 0xffd23a], [-31, 52, 0x3a7bd5], [30, 70, 0xd8302a], [-28, 20, 0x3aa85a], [32, 110, 0xffffff]].forEach(([x, z, c]) => { const g = new THREE.Group(); mk(new THREE.CapsuleGeometry(0.55, 1.1, 3, 8), T(c), g, { y: 1.2, ol: 0.08 }); mk(new THREE.SphereGeometry(0.5, 10, 8), T(c), g, { y: 2.6, ol: 0.08 }); g.position.set(x, DECK, z); scene.add(g); });
+
+/* ---------- motion ---------- */
+const VJ = 70, ZT = 130, ZC = WZ[2], STOPD = 100, GS = Math.tan(3.5 * Math.PI / 180);
+const TD = S[6] + 0.5, TC = TD + (ZT - ZC) / VJ;
+function jetState(t) {
+  const st = { x: 0, y: 0, z: 0, pitch: 0, hook: 1, ab: 0, caught: false, v: VJ };
+  const approach = (tt, td) => { const z = ZT + VJ * (td - tt); return { z, y: DECK + 2.1 + Math.max(0, (z - ZT) * GS) }; };
+  if (t < S[7]) { // the real landing
+    if (t < TC) { const a = approach(t, TD); st.z = a.z; st.y = a.y; st.pitch = a.y > DECK + 2.2 ? -0.06 : 0; st.hook = seg(t, S[2] + 0.6, S[2] + 1.8); st.ab = t > TD ? 1 : 0; }
+    else { const u = clamp((t - TC) / 2), p = 1.4; st.z = ZC - STOPD * (1 - Math.pow(1 - u, p)); st.y = DECK + 2.1; st.caught = true; st.v = VJ * Math.pow(1 - u, p - 1) * (u < 1 ? 1 : 0); st.ab = u < 0.9 ? 1 : seg(t, TC + 1.8, TC + 2.6) * -1 + 1; st.pitch = 0.02 * (1 - u); }
+  } else if (t < S[8]) { // slow-motion replay of the touchdown, throttle to full
+    const tt = TD - 0.9 + (t - S[7]) * 0.28; const a = approach(tt, TD); st.z = a.z; st.y = a.y; st.ab = tt > TD ? 1 : 0.15; st.pitch = a.y > DECK + 2.2 ? -0.06 : 0;
+  } else if (t < S[9]) { // a miss: the hook skips the wires and the jet flies off again
+    const t8 = TD - 1.0 + (t - S[8]); const z = ZT + VJ * (TD - t8); st.z = z; st.y = z > ZT ? DECK + 2.1 + (z - ZT) * GS : DECK + 2.1 + (z < -40 ? Math.pow((-40 - z) / 60, 2) * 18 : 0);
+    st.ab = t8 > TD ? 1 : 0; st.pitch = z < -40 ? -0.18 : (z > ZT ? -0.06 : 0); st.bounce = z < ZT && z > 60 ? Math.abs(Math.sin(z * 0.4)) * 0.25 : 0;
+  } else { st.z = ZC - STOPD; st.y = DECK + 2.1; st.caught = true; st.v = 0; }
+  return st; }
+
+/* per-shot cameras; neighbouring shots blend over ~1 s so the camera glides instead of cutting */
+const J = t => { const s = jetState(t); return V(0, s.y, s.z); };
+const CAMS = [
+  (t, u) => { const j = J(t); return [j.clone().add(V(lerp(16, 9, u), lerp(5, 3, u), lerp(30, 22, u))), j.clone().add(V(0, 0, -40))]; },
+  (t, u) => [V(lerp(170, 140, u), lerp(170, 140, u), lerp(260, 200, u)), V(0, DECK, 30)],
+  (t, u) => { const j = J(t); return [j.clone().add(V(lerp(9, 7, u), -1.2, lerp(14, 10, u))), j.clone().add(V(0, -1.5, 5))]; },
+  (t, u) => [V(lerp(34, 26, u), lerp(32, 28, u), lerp(52, 64, u)), V(0, DECK, 100)],
+  (t, u) => [V(lerp(-28, -22, u), lerp(44, 38, u), lerp(40, 56, u)), J(t).lerp(V(0, DECK, 100), 0.35)],
+  (t, u) => [V(lerp(120, 105, u), lerp(16, 12, u), lerp(70, 92, u)), V(0, 12, 92)],
+  (t, u) => [V(lerp(58, 52, u), lerp(34, 28, u), lerp(140, 10, u)), J(t).add(V(0, 0, -6))],
+  (t, u) => { const j = J(t); return [j.clone().add(V(lerp(13, 10, u), lerp(2.5, 1.6, u), lerp(16, 12, u))), j.clone().add(V(0, 1, -4))]; },
+  (t, u) => [V(lerp(-70, -90, u), lerp(42, 58, u), lerp(60, -90, u)), J(t)],
+  (t, u) => [V(lerp(-80, -96, u), lerp(46, 52, u), lerp(60, 30, u)), V(0, DECK + 3, -4)],
+  (t, u) => [V(lerp(-140, -240, u), lerp(150, 300, u), lerp(210, 420, u)), V(0, DECK, 0)],
+];
+function camAt(t) { let i = 0; while (i < DURS.length - 1 && t >= S[i + 1]) i++;
+  const f = (k) => CAMS[k](t, clamp((t - S[k]) / DURS[k]));
+  let [p, q] = f(i); const B = 0.55;
+  if (i > 0 && t < S[i] + B) { const w = sm((t - S[i] + B) / (2 * B)); const [p0, q0] = f(i - 1); p = p0.lerp(p, w); q = q0.lerp(q, w); }
+  if (i < DURS.length - 1 && t > S[i + 1] - B) { const w = sm((t - S[i + 1] + B) / (2 * B)); const [p1, q1] = f(i + 1); p = p.lerp(p1, w); q = q.lerp(q1, w); }
+  p.x += Math.sin(t * 0.7) * 0.3; p.y += Math.sin(t * 0.53 + 1) * 0.25; return [p, q]; }
+
+/* ---------- 2D overlay ---------- */
+const out = document.createElement('canvas'); out.width = W; out.height = H; document.body.appendChild(out); const ox = out.getContext('2d');
+const FONT = '"FreeSans","Noto Sans Devanagari",sans-serif';
+const WORDS = TEXT.map((tx, i) => { const ws = tx.replace(/[।!,?]/g, ' ').split(/\s+/).filter(Boolean), tot = ws.reduce((a, w) => a + w.length + 2, 0); let a = S[i] + 0.12; const span = DURS[i] - 0.45;
+  return ws.map(w => { const d = span * (w.length + 2) / tot, r = [w, a, a + d]; a += d; return r; }); }).flat();
+function proj(v) { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z < 1]; }
+function comic(txt, x, y, a, { size = 64, fill = '#ffd23a', rot = -0.04 } = {}) { if (a <= 0) return; ox.save(); ox.globalAlpha = Math.min(1, a * 1.5); ox.translate(x, y); ox.rotate(rot); ox.scale(0.7 + 0.3 * a, 0.7 + 0.3 * a);
+  ox.font = `900 ${size}px ${FONT}`; ox.textAlign = 'center'; ox.textBaseline = 'middle'; const w = ox.measureText(txt).width + size * 0.9, h = size * 1.5;
+  ox.fillStyle = '#14101e'; ox.beginPath(); ox.roundRect(-w / 2 + 8, -h / 2 + 8, w, h, 14); ox.fill(); ox.fillStyle = fill; ox.beginPath(); ox.roundRect(-w / 2, -h / 2, w, h, 14); ox.fill();
+  ox.lineWidth = 6; ox.strokeStyle = '#14101e'; ox.stroke(); ox.fillStyle = '#14101e'; ox.fillText(txt, 0, 4); ox.restore(); }
+function overlay(t, st) {
+  ox.clearRect(0, 0, W, H); ox.drawImage(gl.domElement, 0, 0);
+  let sh = 0; while (sh < DURS.length - 1 && t >= S[sh + 1]) sh++; const u = t - S[sh];
+  if (sh === 0) comic('250 km/h', 300, 420, seg(u, 2.6, 3.0), { fill: '#ff6a3a' });
+  if (sh === 1) { comic('हवाई अड्डा: 2+ km', W / 2, 380, seg(u, 1.4, 1.8), { size: 56, fill: '#ffffff' });
+    const a = seg(u, 5.2, 5.6); comic('यहाँ: ~100 मीटर!', W / 2, 520, a, { size: 62, fill: '#ffd23a', rot: 0.03 });
+    if (a > 0) { const [x1, y1] = proj(V(-40, DECK + 1, ZC)), [x2, y2] = proj(V(-40, DECK + 1, ZC - STOPD)); ox.save(); ox.globalAlpha = a; ox.strokeStyle = '#ffd23a'; ox.lineWidth = 12; ox.lineCap = 'round'; ox.beginPath(); ox.moveTo(x1, y1); ox.lineTo(lerp(x1, x2, a), lerp(y1, y2, a)); ox.stroke(); ox.restore(); } }
+  if (sh === 2) comic('हुक', W / 2 + 160, 700, seg(u, 1.6, 2.0), { fill: '#ffd23a' });
+  if (sh === 3) WZ.forEach((z, i) => { const [x, y, ok] = proj(V(-WX - 4, DECK + 3, z)); if (ok) comic(String(i + 1), x, y, seg(u, 0.8 + i * 0.45, 1.1 + i * 0.45), { size: 56, fill: '#ffffff', rot: 0 }); });
+  if (sh === 4) { const [x, y, ok] = proj(V(0, DECK + 4, ZC)); if (ok) comic('निशाना: तार 3', x, y - 60, seg(u, 1.0, 1.4), { size: 54, fill: '#ff6a3a' }); }
+  if (sh === 5) comic('मशीनें', W / 2, 1500, seg(u, 2.2, 2.6), { fill: '#ffd23a' });
+  if (sh === 6) { const kmh = Math.round(st.v * 3.6); const a = seg(u, 0.1, 0.4); comic(kmh + ' km/h', W / 2, 420, a, { size: 96, fill: kmh < 5 ? '#6ad06a' : '#ff6a3a', rot: 0 });
+    if (st.caught) comic('पकड़ लिया!', W / 2, 600, seg(t, TC, TC + 0.25), { size: 60, fill: '#ffffff', rot: 0.05 }); }
+  if (sh === 7) { comic('▶ REPLAY', 220, 240, 1, { size: 44, fill: '#ffffff', rot: 0 }); comic('फुल थ्रॉटल!', W / 2, 520, seg(u, 2.8, 3.2), { size: 72, fill: '#ff6a3a' }); }
+  if (sh === 8) { comic('चूक गया!', W / 2, 460, seg(u, 1.6, 2.0), { size: 72, fill: '#ff3b30' }); comic('फिर से उड़ान ↗', W / 2, 620, seg(u, 3.0, 3.4), { size: 60, fill: '#6ad06a', rot: 0.04 }); }
+  if (sh === 9) comic('कंट्रोल्ड क्रैश', W / 2, 520, seg(u, 2.0, 2.5), { size: 84, fill: '#ffd23a' });
+  // one big word at a time
+  const cur = WORDS.find(w => t >= w[1] && t < w[2]);
+  if (cur && sh < 10) { const p = clamp((t - cur[1]) / 0.12), s = 0.8 + 0.2 * (1 - Math.pow(1 - p, 3)), idx = WORDS.indexOf(cur);
+    ox.save(); ox.translate(W / 2, 1330); ox.scale(s, s); ox.font = `900 96px ${FONT}`; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.lineJoin = 'round';
+    ox.strokeStyle = '#14101e'; ox.lineWidth = 18; ox.strokeText(cur[0], 0, 0); ox.fillStyle = idx % 3 === 1 ? '#ffd23a' : '#ffffff'; ox.fillText(cur[0], 0, 0); ox.restore(); }
+  if (sh === 10) { const a = seg(u, 0.2, 0.9); ox.save(); ox.globalAlpha = a; ox.fillStyle = 'rgba(20,16,30,0.55)'; ox.fillRect(0, 0, W, H); ox.restore();
+    comic('KULMATION', W / 2, 860, a, { size: 110, fill: '#ffffff', rot: -0.03 }); comic('अनसुनी सच्ची कहानियाँ', W / 2, 1010, seg(u, 0.6, 1.1), { size: 48, fill: '#ffd23a', rot: 0.02 });
+    comic('+ FOLLOW', W / 2, 1180, seg(u, 1.2, 1.7), { size: 64, fill: '#ff6a3a', rot: 0 }); }
+  if (sh === 7 && u < 0.35) { ox.fillStyle = `rgba(255,255,255,${1 - u / 0.35})`; ox.fillRect(0, 0, W, H); }
+  if ((sh === 8 || sh === 9) && u < 0.3) { ox.fillStyle = `rgba(255,255,255,${0.8 * (1 - u / 0.3)})`; ox.fillRect(0, 0, W, H); }
+  const f0 = 1 - seg(t, 0, 0.6), f1 = seg(t, TOTAL - 0.6, TOTAL); if (f0 + f1 > 0) { ox.fillStyle = `rgba(0,0,0,${Math.max(f0, f1)})`; ox.fillRect(0, 0, W, H); }
+}
+
+/* ---------- frame ---------- */
+function draw(t) {
+  const st = jetState(t);
+  jet.position.set(0, st.y + (st.bounce || 0), st.z); jet.rotation.x = st.pitch; jet.hook.rotation.x = 0.75 * st.hook - (st.bounce || 0) * 2;
+  jet.fl.forEach((f, i) => { const k = st.ab * (0.85 + 0.15 * Math.sin(t * 40 + i)); f.scale.set(Math.max(0.01, k), Math.max(0.01, k), Math.max(0.01, k * (1 + 0.3 * Math.sin(t * 31 + i)))); f.visible = st.ab > 0.02; });
+  const hookTip = V(0, st.y - 1.1 - 3.5, st.z + 5.2 + 2.6);
+  WZ.forEach((z, i) => setWire(i, st.caught && i === 2 ? V(0, DECK + 0.6, Math.min(z, hookTip.z)) : null));
+  radar.rotation.y = t * 2;
+  // whitecaps drift aft to show the carrier steaming ahead
+  caps.forEach((c, i) => { const r = (i * 9301 + 49297) % 233280 / 233280, r2 = (i * 4271 + 1103) % 9973 / 9973; c.position.set((r - 0.5) * 1400, 0.25, ((r2 * 2400 + t * 14) % 2400) - 1400); });
+  // cut-away: the deck and hull fade, the machines and their cables appear
+  let sh = 0; while (sh < DURS.length - 1 && t >= S[sh + 1]) sh++;
+  const cut = seg(t, S[5] - 0.3, S[5] + 0.8) * (1 - seg(t, S[6] - 0.4, S[6] + 0.3));
+  DECKMAT.opacity = 1 - 0.75 * cut; DECKMAT.depthWrite = cut < 0.5; ENG.opacity = cut; machines.children.forEach(m => { if (m.material !== ENG) m.material.opacity = cut; });
+  CAB.opacity = cut; mcab.forEach((m, i) => { const k = i < 2 ? -1 : 1, z = WZ[2]; const pts = [V(k * WX, DECK, z), V(k * WX, 11, z), V(k * 12, 11, 115)]; rodBetween(m, i % 2 ? pts[1] : pts[0], i % 2 ? pts[2] : pts[1]); });
+  const [p, q] = camAt(t); cam.position.copy(p); cam.lookAt(q);
+  sun.target.position.set(q.x, 0, q.z); sun.position.set(q.x - 120, q.y + 90, q.z - 260);
+  gl.render(scene, cam); overlay(t, st);
+}
+window.ready = true; window.TOTAL = TOTAL; window.draw = draw; window.frame = (t, qq = 0.88) => { draw(t); return out.toDataURL('image/jpeg', qq); };
+gl.domElement.style.display = 'none';
+</script></body></html>

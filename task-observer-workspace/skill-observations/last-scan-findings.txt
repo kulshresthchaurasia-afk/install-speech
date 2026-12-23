@@ -1,0 +1,1 @@
+GAP: the previous session-start scan ran 2026-12-08, 11 days ago. If work happened in between, the skill was not activated in those sessions: check the activation instruction (references/environments.md, "Verify activation in a NEW session")

@@ -1,0 +1,6 @@
+2026-12-08 18:14 [user] workspace: created=observation-log,observation-log/archive,last-review-date.txt,cross-cutting-principles.md
+2026-12-08 18:14 [user] session-start scan: files=0 parsed=0 principles=0
+2026-12-08 18:16 starter set v6 reconciled: 3 imported (3, 16, 19)
+2026-12-08 18:16 [user] session-start scan: files=1 parsed=1 principles=3
+2026-12-08 18:16 [user] task: task-observer setup + starter reconciliation — logged observation 0001 (photo-host rate-limit fallback)
+2026-12-19 03:13 [user] session-start scan: files=1 parsed=1 principles=3

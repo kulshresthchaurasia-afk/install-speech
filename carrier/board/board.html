@@ -1,0 +1,59 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#f4f1ea;font-family:"FreeSans","Noto Sans Devanagari",sans-serif;color:#1d1b22;width:1080px}
+h1{margin:0;padding:40px 48px 6px;font-size:52px} .sub{padding:0 48px 26px;font-size:24px;color:#555}
+.row{display:flex;gap:28px;padding:20px 48px;border-top:2px solid #d8d2c4;align-items:flex-start}
+canvas{width:216px;height:384px;border:3px solid #1d1b22;border-radius:10px;background:#fff;flex:none}
+.n{font-size:30px;font-weight:800} .t{font-size:20px;color:#a0522d;font-weight:700;margin-left:10px}
+.v{font-size:23px;margin:8px 0 6px;line-height:1.35} .h{font-size:22px;background:#fff;border-left:6px solid #e0902a;padding:8px 12px;margin:8px 0;line-height:1.45}
+.c{font-size:20px;color:#333;margin-top:4px} .tag{display:inline-block;background:#1d1b22;color:#ffd23a;border-radius:8px;padding:2px 10px;font-size:19px;margin:4px 6px 0 0}
+</style></head><body>
+<h1>जहाज़ पर विमान कैसे रुकता है</h1><div class="sub">Realistic 3D explainer · 60 s · 9:16 · golden-hour ocean · Hindi male narration, one-word captions</div>
+<div id="rows"></div>
+<script>
+const SH = [
+ ['0:00–0:09','Chase shot behind a grey fighter jet skimming a golden-hour ocean. The carrier is a speck on the horizon.','आप एक लड़ाकू विमान उड़ा रहे हैं, ढाई सौ किलोमीटर प्रति घंटे की रफ़्तार से। और आपको उतरना है, समुद्र में तैरते एक जहाज़ पर।','Chase cam, slow drift right','250 km/h',0],
+ ['0:09–0:18','High aerial of the whole carrier. A long airport runway graphic is compared with a short ~100 m bracket on the deck.','हवाई अड्डे पर उतरने के लिए, आम तौर पर दो किलोमीटर से लंबा रनवे होता है। पर यहाँ, रुकने के लिए सिर्फ़ सौ मीटर के आसपास।','Slow descending crane','हवाई अड्डा: 2+ km · यहाँ: ~100 m',1],
+ ['0:18–0:22','Close-up under the jet’s tail: the yellow tailhook swings down.','इसलिए विमान के पीछे लगा होता है, एक मज़बूत हुक।','Side close tracking with the jet','हुक',2],
+ ['0:22–0:26','Low angle on the deck, across the four steel wires stretched over it.','और डेक पर बिछे होते हैं, तीन या चार मोटे स्टील के तार।','Slow dolly along the deck','1 · 2 · 3 · 4',3],
+ ['0:26–0:30','From the stern: the jet on final approach in the background, wire 3 highlighted in front.','आपका काम है, हुक से इनमें से एक तार को पकड़ना।','Push toward the approaching jet','निशाना: तार 3',4],
+ ['0:30–0:37','Cut-away: the deck and hull turn see-through to show the big machines below, with cables running up to the wires.','ये तार, डेक के नीचे लगी बड़ी मशीनों से जुड़े होते हैं, जो विमान की सारी रफ़्तार सोख लेती हैं।','Side view, slow push in','मशीनें',5],
+ ['0:37–0:41','Real-time landing: the hook catches wire 3, the wire stretches into a V, and the jet stops in about 2 s.','और सिर्फ़ दो सेकंड में, विमान ढाई सौ से ज़ीरो पर आ जाता है!','Side tracking with the jet','252 → 0 km/h · पकड़ लिया!',6],
+ ['0:41–0:47','Slow-motion replay of the touchdown: the afterburners light up at the moment the wheels touch.','पर सबसे अजीब बात? ज़मीन छूते ही पायलट, इंजन को पूरी ताक़त पर चला देता है।','Low close chase, slow motion','▶ REPLAY · फुल थ्रॉटल!',7],
+ ['0:47–0:52','A miss: the hook skips over every wire, and the jet roars off the bow and climbs away.','क्योंकि अगर हुक कोई तार न पकड़ पाए, तो विमान को तुरंत फिर से उड़ना होगा।','Wide pan from the port side','चूक गया! · फिर से उड़ान ↗',8],
+ ['0:52–0:56','The caught jet sits still on deck, cable taut, deck crew walking up, sun on the horizon.','इसीलिए जहाज़ पर लैंडिंग को, कंट्रोल्ड क्रैश भी कहा जाता है।','Slow orbit','कंट्रोल्ड क्रैश',9],
+ ['0:56–1:00','Aerial pull-back to the carrier on the glowing sea.','ऐसी ही अनसुनी कहानियों के लिए, कुलमेशन को फ़ॉलो कीजिए।','Crane up and out','KULMATION · + FOLLOW',10],
+];
+/* quick pencil-style sketches */
+function sketch(c, k) {
+  const x = c.getContext('2d'), w = 216, h = 384; c.width = w * 2; c.height = h * 2; x.scale(2, 2);
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#e9e4f0'); g.addColorStop(0.45, '#f6dcc4'); g.addColorStop(0.5, '#c9d3dc'); g.addColorStop(1, '#a9b6c2'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#2a2830'; x.fillStyle = '#5a5f68'; x.lineWidth = 2; x.lineJoin = 'round';
+  const hz = 175; x.beginPath(); x.moveTo(0, hz); x.lineTo(w, hz); x.stroke();
+  const sun = (sx, sy, r) => { x.save(); x.fillStyle = '#ffcf8a'; x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill(); x.restore(); };
+  const jet = (cx, cy, s, rot = 0, ab = 0) => { x.save(); x.translate(cx, cy); x.rotate(rot); x.scale(s, s);
+    x.beginPath(); x.moveTo(-40, 0); x.lineTo(30, -4); x.lineTo(42, 0); x.lineTo(30, 4); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(-6, 0); x.lineTo(-22, 26); x.lineTo(-30, 26); x.lineTo(-18, 0); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(-30, -2); x.lineTo(-40, -18); x.lineTo(-44, -18); x.lineTo(-40, -2); x.fill(); x.stroke();
+    if (ab) { x.fillStyle = '#ff9a3a'; x.beginPath(); x.moveTo(-42, -3); x.lineTo(-64, 0); x.lineTo(-42, 3); x.fill(); } x.restore(); };
+  const carrier = (cx, cy, s) => { x.save(); x.translate(cx, cy); x.scale(s, s); x.beginPath(); x.moveTo(-90, 0); x.lineTo(80, 0); x.lineTo(100, -8); x.lineTo(-95, -8); x.closePath(); x.fill(); x.stroke();
+    x.fillRect(20, -26, 16, 18); x.strokeRect(20, -26, 16, 18); x.beginPath(); x.moveTo(28, -26); x.lineTo(28, -38); x.stroke(); x.restore(); };
+  const deck = (yTop) => { x.save(); x.fillStyle = '#4a4d52'; x.beginPath(); x.moveTo(w * 0.42, yTop); x.lineTo(w * 0.58, yTop); x.lineTo(w, h); x.lineTo(0, h); x.closePath(); x.fill(); x.stroke();
+    x.strokeStyle = '#fff'; x.setLineDash([8, 10]); x.beginPath(); x.moveTo(w / 2, yTop); x.lineTo(w / 2, h); x.stroke(); x.restore(); };
+  const label = (t, lx, ly) => { x.save(); x.font = '700 13px FreeSans'; const tw = x.measureText(t).width + 12; x.fillStyle = 'rgba(20,20,28,.8)'; x.fillRect(lx - tw / 2, ly - 11, tw, 22); x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(t, lx, ly + 5); x.restore(); };
+  const arrow = (x1, y1, x2, y2) => { x.save(); x.strokeStyle = '#d2452e'; x.lineWidth = 3; x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke(); const a = Math.atan2(y2 - y1, x2 - x1); x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - 10 * Math.cos(a - 0.5), y2 - 10 * Math.sin(a - 0.5)); x.moveTo(x2, y2); x.lineTo(x2 - 10 * Math.cos(a + 0.5), y2 - 10 * Math.sin(a + 0.5)); x.stroke(); x.restore(); };
+  if (k === 0) { sun(170, 160, 18); carrier(150, 176, 0.25); jet(100, 240, 1.3, -0.05); arrow(40, 330, 120, 300); label('250 km/h', 60, 60); }
+  if (k === 1) { x.save(); x.translate(108, 230); x.rotate(-0.5); x.fillStyle = '#4a4d52'; x.fillRect(-40, -150, 80, 300); x.strokeRect(-40, -150, 80, 300); x.fillStyle = '#d2452e'; x.fillRect(46, 10, 6, 60); x.restore(); label('2+ km  vs  ~100 m', 108, 50); }
+  if (k === 2) { jet(150, 140, 3.2, 0); x.save(); x.strokeStyle = '#e0a020'; x.lineWidth = 7; x.beginPath(); x.moveTo(40, 150); x.lineTo(20, 230); x.stroke(); x.restore(); arrow(70, 260, 30, 228); label('हुक', 60, 290); }
+  if (k === 3) { deck(150); x.save(); x.strokeStyle = '#111'; x.lineWidth = 4; [200, 240, 290, 350].forEach((y, i) => { x.beginPath(); x.moveTo(10, y); x.lineTo(w - 10, y); x.stroke(); label(String(4 - i), 20, y - 12); }); x.restore(); }
+  if (k === 4) { deck(150); jet(108, 120, 0.4); x.save(); x.lineWidth = 4; [230, 280].forEach((y, i) => { x.strokeStyle = i ? '#111' : '#d2452e'; x.beginPath(); x.moveTo(10, y); x.lineTo(w - 10, y); x.stroke(); }); x.restore(); label('निशाना: तार 3', 108, 205); }
+  if (k === 5) { x.save(); x.globalAlpha = 0.35; carrier(108, 200, 1.1); x.restore(); x.save(); x.fillStyle = '#e0902a'; x.fillRect(40, 215, 130, 18); x.strokeRect(40, 215, 130, 18); x.strokeStyle = '#111'; x.beginPath(); x.moveTo(60, 192); x.lineTo(60, 215); x.moveTo(150, 192); x.lineTo(150, 215); x.stroke(); x.restore(); label('मशीनें', 108, 260); }
+  if (k === 6) { deck(170); jet(118, 250, 1.1); x.save(); x.strokeStyle = '#111'; x.lineWidth = 4; x.beginPath(); x.moveTo(10, 300); x.lineTo(70, 262); x.lineTo(w - 10, 300); x.stroke(); x.restore(); label('252 → 0 km/h', 108, 70); }
+  if (k === 7) { sun(40, 160, 16); deck(170); jet(110, 250, 1.6, 0, 1); label('▶ REPLAY', 50, 40); label('फुल थ्रॉटल!', 108, 100); }
+  if (k === 8) { carrier(108, 260, 0.9); jet(150, 170, 0.8, -0.35, 1); arrow(110, 230, 190, 150); label('चूक गया!', 108, 70); }
+  if (k === 9) { sun(170, 160, 22); carrier(108, 250, 1.0); jet(70, 236, 0.35); label('कंट्रोल्ड क्रैश', 108, 80); }
+  if (k === 10) { x.fillStyle = '#9fb0bf'; x.fillRect(0, 0, w, h); carrier(108, 220, 0.5); label('KULMATION', 108, 130); label('+ FOLLOW', 108, 170); }
+}
+const R = document.getElementById('rows');
+SH.forEach(([tm, vis, nar, camm, ost, k], i) => { const d = document.createElement('div'); d.className = 'row'; const c = document.createElement('canvas'); d.appendChild(c); sketch(c, k);
+  const b = document.createElement('div'); b.innerHTML = `<span class="n">${i + 1}</span><span class="t">${tm}</span><div class="v">${vis}</div><div class="h">${nar}</div><div class="c">🎥 ${camm}</div><div><span class="tag">${ost}</span></div>`; d.appendChild(b); R.appendChild(d); });
+</script></body></html>
