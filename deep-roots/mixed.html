@@ -1,0 +1,146 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<script type="importmap">{"imports":{"three":"../canal/node_modules/three/build/three.module.min.js","three/addons/":"../canal/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+const W = 1080, H = 1920;
+/* deterministic random */
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const gl = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); gl.setSize(W, H); gl.setPixelRatio(1);
+gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 0.7;
+document.body.appendChild(gl.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, W / H, 0.1, 3000);
+
+/* golden-hour sky: sun low on the left, behind the trees */
+const SUN = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(62), THREE.MathUtils.degToRad(-140));
+const skyU = { turbidity: 2, rayleigh: 2.6, mieCoefficient: 0.004, mieDirectionalG: 0.8 };
+const mkSky = () => { const s = new Sky(); s.scale.setScalar(2000); Object.entries(skyU).forEach(([k, v]) => s.material.uniforms[k].value = v); s.material.uniforms.sunPosition.value.copy(SUN); return s; };
+{ const c = document.createElement('canvas'); c.width = 540; c.height = 960; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 960); gr.addColorStop(0, '#3f86d4'); gr.addColorStop(0.45, '#8cc0ea'); gr.addColorStop(0.62, '#e8eef0'); gr.addColorStop(1, '#f4ead6'); g.fillStyle = gr; g.fillRect(0, 0, 540, 960);
+  seed = 77; for (let k = 0; k < 7; k++) { const cx = rnd() * 540, cy = 60 + rnd() * 330, w = 60 + rnd() * 70;
+    for (let i = 0; i < 9; i++) { const x = cx + (rnd() - .5) * w, y = cy + (rnd() - .5) * w * 0.22, r = w * (0.18 + rnd() * 0.16);
+      const cg = g.createRadialGradient(x, y - r * 0.3, r * 0.1, x, y, r); cg.addColorStop(0, 'rgba(255,255,255,0.95)'); cg.addColorStop(0.7, 'rgba(240,244,250,0.75)'); cg.addColorStop(1, 'rgba(220,230,245,0)'); g.fillStyle = cg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t; }
+{ const pm = new THREE.PMREMGenerator(gl), ss = new THREE.Scene(); ss.add(mkSky()); scene.environment = pm.fromScene(ss).texture; scene.environmentIntensity = 0.3; }
+scene.fog = new THREE.FogExp2(0xeae6da, 0.005);
+const sun = new THREE.DirectionalLight(0xffcf90, 5.0); sun.position.copy(SUN).multiplyScalar(60); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 160 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.radius = 4;
+scene.add(sun); scene.add(new THREE.HemisphereLight(0xb8d4f0, 0x8a6040, 0.7));
+
+/* soil: red-brown farm earth with furrows, cracks under the second tree */
+function soilTex() { const N = 2048, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  g.fillStyle = '#d9b98c'; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 40000; i++) { const v = rnd(); g.fillStyle = `rgba(${150 + v * 80 | 0},${110 + v * 60 | 0},${70 + v * 40 | 0},${0.15 + rnd() * 0.3})`; g.fillRect(rnd() * N, rnd() * N, 1 + rnd() * 5, 1 + rnd() * 4); }
+  // crack network: jittered grid cells, draw each cell polygon edge
+  const S = 15, pts = []; for (let y = 0; y <= N / S + 1; y++) { pts[y] = []; for (let x = 0; x <= N / S + 1; x++) pts[y][x] = [x * S + (rnd() - .5) * S * 0.8, y * S + (rnd() - .5) * S * 0.8]; }
+  g.strokeStyle = 'rgba(110,70,40,0.6)'; g.lineWidth = 2.2; g.lineJoin = 'round';
+  for (let y = 0; y < pts.length - 1; y++) for (let x = 0; x < pts[y].length - 1; x++) { const a = pts[y][x], b = pts[y][x + 1], d = pts[y + 1][x]; g.beginPath(); g.moveTo(...d); g.lineTo(...a); g.lineTo(...b); g.stroke(); }
+  // wet dark watered soil around tree A (world x=-2.1 → u≈0.474), drier pale under B
+  const wx = (-1.25 / 80 + 0.5) * N, wy = 0.5 * N, gr = g.createRadialGradient(wx, wy, 10, wx, wy, 120); gr.addColorStop(0, 'rgba(70,40,22,0.95)'); gr.addColorStop(0.7, 'rgba(95,58,32,0.85)'); gr.addColorStop(1, 'rgba(95,58,32,0)'); g.fillStyle = gr; g.beginPath(); g.arc(wx, wy, 120, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80, 1, 1), new THREE.MeshStandardMaterial({ map: soilTex(), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const far = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: 0xbfa070, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.y = -0.02; scene.add(far);
+
+/* grass: instanced blades, sparse near the trees, dry-gold to green */
+{ const blade = new THREE.BufferGeometry(); blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.025, 0, 0, 0.025, 0, 0, 0.004, 1, 0.06], 3)); blade.computeVertexNormals();
+  const N = 60000, im = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), N); const m = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(); let n = 0;
+  while (n < N) { const x = (rnd() - .5) * 60, z = (rnd() - .5) * 60 - 8; const dA = Math.hypot(x + 1.25, z), dB = Math.hypot(x - 1.65, z); if (dA < 1.6 || dB < 2.2) continue; if (Math.abs(x) < 9 && z > -3 && z < 9 && rnd() < 0.97) continue;
+    const h = 0.12 + rnd() * 0.3; q.setFromEuler(new THREE.Euler((rnd() - .5) * 0.5, rnd() * 6.28, (rnd() - .5) * 0.5)); m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(1, h, 1)); im.setMatrixAt(n, m);
+    col.setHSL(0.1 + rnd() * 0.04, 0.5 + rnd() * 0.2, 0.45 + rnd() * 0.15); im.setColorAt(n, col); n++; }
+  im.receiveShadow = true; scene.add(im); }
+
+/* procedural tree: recursive tapered branches + instanced leaves */
+const barkMat = new THREE.MeshStandardMaterial({ color: 0x4a3122, roughness: 0.95 });
+const leafShape = new THREE.Shape(); leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(0.05, 0.07, 0, 0.17); leafShape.quadraticCurveTo(-0.05, 0.07, 0, 0);
+const leafGeo = new THREE.ShapeGeometry(leafShape, 3);
+function tree(x, z, o) { const g = new THREE.Group(), tips = [];
+  function branch(p, dir, len, rad, depth) { const end = p.clone().addScaledVector(dir, len);
+    const geo = new THREE.CylinderGeometry(rad * 0.68, rad, len, 7, 1); geo.translate(0, len / 2, 0); const mesh = new THREE.Mesh(geo, barkMat);
+    mesh.position.copy(p); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); mesh.castShadow = true; g.add(mesh);
+    if (depth >= o.depth) { tips.push(end); return; }
+    const kids = depth === 0 ? o.firstSplit : 2 + (rnd() < o.extra ? 1 : 0);
+    for (let k = 0; k < kids; k++) { const d = dir.clone().add(new THREE.Vector3((rnd() - .5) * o.spread, (rnd() * 0.5) * o.up, (rnd() - .5) * o.spread)).normalize();
+      branch(end, d, len * (0.66 + rnd() * 0.12), rad * 0.62, depth + 1); }
+    if (depth > 1) tips.push(end); }
+  branch(new THREE.Vector3(0, 0, 0), new THREE.Vector3(o.lean, 1, 0).normalize(), o.trunk, o.rad, 0);
+  // leaves clustered around branch tips
+  const N = tips.length * o.leavesPerTip, im = new THREE.InstancedMesh(leafGeo, new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide }), N);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(); let n = 0;
+  tips.forEach(t => { for (let k = 0; k < o.leavesPerTip; k++) { const r = o.cluster * Math.cbrt(rnd()), th = rnd() * 6.28, ph = Math.acos(2 * rnd() - 1);
+    const pos = t.clone().add(new THREE.Vector3(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) * 0.7, r * Math.sin(ph) * Math.sin(th)));
+    q.setFromEuler(new THREE.Euler(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28)); const s = o.leafSize * (0.7 + rnd() * 0.6); m.compose(pos, q, new THREE.Vector3(s, s, s)); im.setMatrixAt(n, m);
+    col.setHSL(o.hue + rnd() * 0.05, o.sat, o.lit + rnd() * 0.12); im.setColorAt(n++, col); } });
+  im.castShadow = true; im.receiveShadow = true; g.add(im); g.position.set(x, 0, z); scene.add(g); return g; }
+// A: pampered, lush, round crown
+seed = 11; const treeA = tree(-1.25, 0, { trunk: 1.5, rad: 0.17, depth: 5, firstSplit: 3, extra: 0.7, spread: 1.0, up: 1.8, lean: 0.03, leavesPerTip: 170, cluster: 0.8, leafSize: 1.3, hue: 0.27, sat: 0.6, lit: 0.13 });
+// B: struggled, wiry, sparse, a bit taller and thinner
+seed = 29; const treeB = tree(1.65, 0.2, { trunk: 1.8, rad: 0.12, depth: 5, firstSplit: 2, extra: 0.25, spread: 1.1, up: 1.4, lean: -0.08, leavesPerTip: 14, cluster: 0.45, leafSize: 1.0, hue: 0.2, sat: 0.4, lit: 0.2 });
+
+/* far tree line, low blobs fading into haze */
+{ const mat = new THREE.MeshStandardMaterial({ color: 0x7d9a52, roughness: 1 }); seed = 3;
+  for (let i = 0; i < 160; i++) { const s = 2 + rnd() * 4, b = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), mat); b.position.set((rnd() - .5) * 400, s * 0.35, -170 - rnd() * 60); b.scale.y = 0.6; scene.add(b); } }
+/* flat paper-cutout farmer (2D character standing in the 3D world) */
+function farmerTex() { const c = document.createElement('canvas'); c.width = 600; c.height = 1200; const g = c.getContext('2d'); const INK = '#2a1a12';
+  const sh = (path, fill, lw = 6) => { g.beginPath(); path(); g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); };
+  // dhoti + feet
+  sh(() => { g.moveTo(205, 700); g.lineTo(395, 700); g.lineTo(380, 1120); g.lineTo(220, 1120); g.closePath(); }, '#f3efe4');
+  g.strokeStyle = 'rgba(42,26,18,0.35)'; g.lineWidth = 4; [[260, 760, 250, 1100], [330, 760, 345, 1100]].forEach(([a, b, c2, d]) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); });
+  sh(() => g.roundRect(215, 1110, 75, 40, 14), '#7a4a2e'); sh(() => g.roundRect(312, 1110, 75, 40, 14), '#7a4a2e');
+  // kurta
+  sh(() => { g.moveTo(200, 470); g.quadraticCurveTo(300, 440, 400, 470); g.lineTo(420, 760); g.lineTo(180, 760); g.closePath(); }, '#ece6d6');
+  g.fillStyle = INK; [520, 570, 620].forEach(y => { g.beginPath(); g.arc(300, y, 5, 0, 7); g.fill(); });
+  // arms bent forward holding the matka
+  sh(() => g.roundRect(170, 480, 52, 220, 26), '#ece6d6'); sh(() => g.roundRect(378, 480, 52, 220, 26), '#ece6d6');
+  sh(() => { g.ellipse(300, 690, 105, 92, 0, 0, 7); }, '#b9622f');
+  g.fillStyle = 'rgba(255,220,180,0.25)'; g.beginPath(); g.ellipse(268, 660, 40, 26, -0.4, 0, 7); g.fill();
+  sh(() => g.roundRect(255, 585, 90, 30, 10), '#9a4a22');
+  sh(() => { g.arc(205, 700, 30, 0, 7); }, '#a8714a'); sh(() => { g.arc(395, 700, 30, 0, 7); }, '#a8714a');
+  // neck + big egg head
+  sh(() => g.roundRect(275, 420, 50, 50, 12), '#a8714a');
+  sh(() => { g.ellipse(300, 300, 150, 175, 0, 0, 7); }, '#c48d5e');
+  sh(() => { g.ellipse(152, 315, 22, 32, 0, 0, 7); }, '#c48d5e'); sh(() => { g.ellipse(448, 315, 22, 32, 0, 0, 7); }, '#c48d5e');
+  // white turban
+  sh(() => { g.ellipse(300, 175, 168, 92, 0, Math.PI * 0.98, Math.PI * 2.02); g.closePath(); }, '#f6f3ea');
+  g.strokeStyle = 'rgba(42,26,18,0.4)'; g.lineWidth = 4; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(140, 175 - k * 26); g.quadraticCurveTo(300, 120 - k * 30, 460, 175 - k * 26); g.stroke(); }
+  // half-lidded tired eyes, grey brows, big moustache
+  [[240], [360]].forEach(([x]) => { sh(() => { g.ellipse(x, 300, 30, 22, 0, 0, 7); }, '#fff', 5); g.fillStyle = INK; g.beginPath(); g.arc(x + 4, 304, 12, 0, 7); g.fill();
+    g.fillStyle = '#c48d5e'; g.beginPath(); g.ellipse(x, 292, 34, 16, 0, Math.PI, 0); g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(x - 31, 292); g.lineTo(x + 31, 292); g.stroke();
+    g.strokeStyle = '#e8e2d4'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 30, 255); g.lineTo(x + 30, 250); g.stroke(); });
+  sh(() => { g.moveTo(205, 385); g.quadraticCurveTo(250, 345, 300, 368); g.quadraticCurveTo(350, 345, 395, 385); g.quadraticCurveTo(300, 380, 205, 385); }, '#eeeae0', 5);
+  g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(278, 412); g.lineTo(322, 412); g.stroke();
+  g.strokeStyle = 'rgba(42,26,18,0.35)'; g.lineWidth = 4; g.beginPath(); g.moveTo(200, 230); g.lineTo(230, 225); g.moveTo(370, 225); g.lineTo(400, 230); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+{ const tex = farmerTex(), h = 1.75, w = h / 2;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); f.position.set(0.05, h / 2, 2.6); f.castShadow = true;
+  f.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 }); scene.add(f); }
+/* clay matka by tree A */
+{ const pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20, y = t * 0.42; const r = t < 0.85 ? 0.05 + Math.sin(t / 0.85 * Math.PI) * 0.19 : 0.08 + (t - 0.85) * 0.25; pts.push(new THREE.Vector2(r, y)); }
+  const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), new THREE.MeshStandardMaterial({ color: 0xc0713e, roughness: 0.85 })); m.position.set(-0.75, 0, 1.0); m.castShadow = m.receiveShadow = true; scene.add(m); }
+/* village hut behind: whitewashed walls, red skirting band, clay tile roof */
+{ const g = new THREE.Group(), wall = new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.95 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(7, 2.8, 4), wall); body.position.y = 1.4; g.add(body);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(7.04, 0.75, 4.04), new THREE.MeshStandardMaterial({ color: 0xb8362a, roughness: 0.9 })); band.position.y = 0.37; g.add(band);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 0.08), new THREE.MeshStandardMaterial({ color: 0x2f7d8c, roughness: 0.8 })); door.position.set(-1.2, 1.0, 2.02); g.add(door);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 0.08), new THREE.MeshStandardMaterial({ color: 0x2f6f8c, roughness: 0.8 })); win.position.set(1.6, 1.6, 2.02); g.add(win);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(8, 0.2, 5.4), new THREE.MeshStandardMaterial({ color: 0xa8482c, roughness: 0.85 })); roof.position.set(0, 2.95, 0.4); roof.rotation.x = 0.12; g.add(roof);
+  g.traverse(o => { o.castShadow = o.receiveShadow = true; }); g.position.set(-10, 0, -18); g.rotation.y = 0.55; scene.add(g); }
+/* camera: low, a little below eye height, both trees framed */
+cam.position.set(0.1, 1.3, 11.8); cam.lookAt(0, 2.45, 0);
+
+/* overlay: one-word caption + small watermark */
+const out = document.createElement('canvas'); out.width = W; out.height = H; const ox = out.getContext('2d');
+const FONT = '"FreeSans","Noto Sans Devanagari",sans-serif';
+function pill(txt, x, y, col, size) { ox.font = `800 ${size}px ${FONT}`; ox.textAlign = 'center'; ox.textBaseline = 'middle'; const w = ox.measureText(txt).width + size; ox.fillStyle = 'rgba(12,16,10,0.72)'; ox.beginPath(); ox.roundRect(x - w / 2, y - size * 0.85, w, size * 1.7, size * 0.5); ox.fill(); ox.fillStyle = col; ox.fillText(txt, x, y + 2); }
+window.frame = (q = 0.95) => { gl.render(scene, cam); ox.drawImage(gl.domElement, 0, 0);
+  const vg = ox.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)'); ox.fillStyle = vg; ox.fillRect(0, 0, W, H);
+  // labels over each tree (projected)
+  const p = v => { const a = v.clone().project(cam); return [(a.x + 1) / 2 * W, (1 - a.y) / 2 * H]; };
+  const [ax, ay] = p(new THREE.Vector3(-2.1, 6.6, 0)), [bx, by] = p(new THREE.Vector3(2.1, 7.0, 0.2));
+  
+  ox.save(); ox.translate(W / 2, 1640); ox.font = `800 100px ${FONT}`; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.lineJoin = 'round'; ox.strokeStyle = 'rgba(0,0,0,0.9)'; ox.lineWidth = 16; ox.strokeText('साल बीते…', 0, 0); ox.fillStyle = '#fff'; ox.fillText('साल बीते…', 0, 0); ox.restore(); ox.save(); ox.translate(W / 2, 1560); ox.restore();
+  ox.globalAlpha = 0.85; ox.font = `900 34px ${FONT}`; ox.fillStyle = '#fff'; ox.textAlign = 'right'; ox.fillText('KULMATION', W - 36, 70); ox.globalAlpha = 1;
+  return out.toDataURL('image/jpeg', q); };
+window.ready = true;
+</script></body></html>
