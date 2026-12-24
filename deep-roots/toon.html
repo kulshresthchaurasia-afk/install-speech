@@ -1,0 +1,82 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+/* Deep Roots — flat 2D "Raju" look: thick dark outlines, big round eyes, warm pastel sets, glowing labels */
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 1080, H = 1920;
+const INK = '#2b1d16', LW = 7, FONT = '"Poppins","Arial Black","FreeSans",sans-serif';
+let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+function shape(path, fill, lw = LW) { g.beginPath(); path(); g.fillStyle = fill; g.fill(); g.lineWidth = lw; g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); }
+const circ = (x, y, r) => () => g.arc(x, y, r, 0, 7);
+const ell = (x, y, rx, ry, a = 0) => () => g.ellipse(x, y, rx, ry, a, 0, 7);
+const rr = (x, y, w, h, r) => () => g.roundRect(x, y, w, h, r);
+
+function sky() { const gr = g.createLinearGradient(0, 0, 0, 1250); gr.addColorStop(0, '#9ed3e6'); gr.addColorStop(0.6, '#f6d9a8'); gr.addColorStop(1, '#f7c58a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // sun
+  g.fillStyle = 'rgba(255,236,170,0.45)'; g.beginPath(); g.arc(880, 330, 150, 0, 7); g.fill(); g.fillStyle = '#ffe9a3'; g.beginPath(); g.arc(880, 330, 95, 0, 7); g.fill();
+  // far hills + village tree line
+  shape(() => { g.moveTo(0, 1180); g.quadraticCurveTo(250, 1060, 520, 1150); g.quadraticCurveTo(800, 1050, 1080, 1140); g.lineTo(1080, 1300); g.lineTo(0, 1300); }, '#b8c77a', 5);
+  for (let i = 0; i < 9; i++) { const x = 40 + i * 125 + (i % 2) * 30, y = 1150 + (i % 3) * 8; shape(() => { g.moveTo(x - 6, y + 40); g.lineTo(x - 6, y); g.lineTo(x + 6, y); g.lineTo(x + 6, y + 40); }, '#7a5236', 4); shape(circ(x, y - 22, 38 + (i % 3) * 8), '#8fb35a', 4); } }
+function field() { shape(() => { g.rect(-10, 1260, W + 20, H); }, '#e0a86b', 6);
+  // furrows
+  g.strokeStyle = 'rgba(120,70,35,0.35)'; g.lineWidth = 6; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(-50, 1300 + i * 75); g.quadraticCurveTo(540, 1280 + i * 85, 1130, 1300 + i * 75); g.stroke(); }
+  // dry cracks around tree B
+  g.strokeStyle = 'rgba(90,50,25,0.6)'; g.lineWidth = 4; seed = 9; for (let i = 0; i < 9; i++) { let x = 720 + rnd() * 240, y = 1440 + rnd() * 90; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 3; k++) { x += (rnd() - .5) * 70; y += (rnd() - .3) * 30; g.lineTo(x, y); } g.stroke(); }
+  // wet patch under tree A
+  shape(ell(300, 1475, 170, 38), '#a9673a', 5); g.fillStyle = 'rgba(160,220,255,0.5)'; g.beginPath(); g.ellipse(300, 1470, 120, 22, 0, 0, 7); g.fill(); }
+
+function trunk(x, base, h, w, lean) { shape(() => { g.moveTo(x - w, base); g.quadraticCurveTo(x - w * 0.6 + lean * 0.4, base - h * 0.5, x - w * 0.45 + lean, base - h); g.lineTo(x + w * 0.45 + lean, base - h); g.quadraticCurveTo(x + w * 0.6 + lean * 0.4, base - h * 0.5, x + w, base); }, '#8a5a3b'); }
+function treeA() { const x = 300, b = 1480; trunk(x, b, 430, 48, -10);
+  // branches
+  shape(() => { g.moveTo(x - 20, b - 300); g.quadraticCurveTo(x - 110, b - 380, x - 150, b - 470); g.lineTo(x - 125, b - 480); g.quadraticCurveTo(x - 90, b - 390, x - 5, b - 340); }, '#8a5a3b', 6);
+  shape(() => { g.moveTo(x + 10, b - 320); g.quadraticCurveTo(x + 110, b - 400, x + 140, b - 480); g.lineTo(x + 165, b - 470); g.quadraticCurveTo(x + 125, b - 380, x + 25, b - 290); }, '#8a5a3b', 6);
+  // big round lush crown of overlapping blobs
+  const blobs = [[0, -640, 210], [-170, -560, 150], [170, -560, 150], [-120, -740, 140], [120, -750, 145], [0, -820, 130], [-230, -650, 110], [235, -660, 110]];
+  blobs.forEach(([dx, dy, r]) => shape(circ(x + dx, b + dy, r), '#4fa34a'));
+  g.fillStyle = '#6cc160'; blobs.slice(0, 6).forEach(([dx, dy, r]) => { g.beginPath(); g.arc(x + dx - r * 0.2, b + dy - r * 0.25, r * 0.55, 0, 7); g.fill(); });
+  // mangoes
+  [[-90, -560], [60, -600], [150, -520], [-160, -650], [20, -720]].forEach(([dx, dy]) => shape(ell(x + dx, b + dy, 20, 26, 0.4), '#ffb52e', 4)); }
+function treeB() { const x = 840, b = 1480; trunk(x, b, 560, 30, 20);
+  const lines = [[[x + 15, b - 400], [x - 80, b - 520], [x - 120, b - 640]], [[x + 18, b - 470], [x + 110, b - 590], [x + 130, b - 700]], [[x + 22, b - 540], [x + 10, b - 650], [x + 40, b - 760]]];
+  lines.forEach(p => { g.beginPath(); g.moveTo(...p[0]); g.quadraticCurveTo(...p[1], ...p[2]); g.strokeStyle = INK; g.lineWidth = 20; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#8a5a3b'; g.lineWidth = 9; g.stroke(); });
+  // sparse small leaf clumps
+  [[-120, -650, 58], [130, -705, 62], [42, -770, 66], [-60, -560, 42], [95, -600, 40]].forEach(([dx, dy, r]) => shape(circ(x + dx, b + dy, r), '#9bb04a'));
+  // a few falling dry leaves
+  [[960, 1150], [700, 1240]].forEach(([lx, ly]) => shape(ell(lx, ly, 16, 8, 0.6), '#d2a23c', 4)); }
+
+function farmer() { const x = 545, b = 1640; // standing between the trees, side glance at tree B
+  shape(ell(x, b + 8, 95, 18), 'rgba(80,45,20,0.35)', 0);
+  // legs (dhoti)
+  shape(() => { g.moveTo(x - 60, b - 230); g.lineTo(x + 60, b - 230); g.lineTo(x + 52, b - 40); g.lineTo(x - 52, b - 40); g.closePath(); }, '#f4efe2');
+  shape(rr(x - 46, b - 45, 34, 45, 8), '#6b3e26'); shape(rr(x + 12, b - 45, 34, 45, 8), '#6b3e26');
+  shape(rr(x - 62, b - 40, 52, 26, 12), '#3b2a22'); shape(rr(x + 10, b - 40, 52, 26, 12), '#3b2a22');
+  // kurta
+  shape(() => { g.moveTo(x - 80, b - 410); g.quadraticCurveTo(x, b - 440, x + 80, b - 410); g.lineTo(x + 92, b - 210); g.lineTo(x - 92, b - 210); g.closePath(); }, '#e9e2cf');
+  // arms; right arm holds a clay pot
+  shape(rr(x - 108, b - 400, 40, 160, 20), '#e9e2cf'); shape(circ(x - 88, b - 232, 22), '#8b5a3c');
+  shape(rr(x + 68, b - 400, 40, 120, 20), '#e9e2cf');
+  shape(() => { g.ellipse(x + 125, b - 270, 58, 52, 0, 0, 7); }, '#b8562f'); shape(rr(x + 98, b - 335, 54, 22, 8), '#9c4426'); shape(circ(x + 92, b - 282, 22), '#8b5a3c');
+  // neck + head
+  shape(rr(x - 22, b - 450, 44, 40, 10), '#8b5a3c');
+  shape(circ(x, b - 520, 88), '#8b5a3c');
+  shape(circ(x - 86, b - 515, 18), '#8b5a3c'); shape(circ(x + 86, b - 515, 18), '#8b5a3c');
+  // grey hair + pagdi
+  shape(() => { g.ellipse(x, b - 585, 96, 52, 0, Math.PI, 0); g.closePath(); }, '#f3f0e6');
+  g.strokeStyle = 'rgba(43,29,22,0.45)'; g.lineWidth = 4; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(x - 92, b - 580 + i * 9); g.quadraticCurveTo(x, b - 625 + i * 9, x + 92, b - 580 + i * 9); g.stroke(); }
+  // big round eyes, looking right
+  [[-34, 0], [34, 0]].forEach(([dx]) => { shape(circ(x + dx, b - 520, 27), '#fff', 6); shape(circ(x + dx + 9, b - 518, 13), INK, 0); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + dx + 13, b - 523, 4.5, 0, 7); g.fill(); });
+  // brows, moustache, smile
+  g.strokeStyle = '#e8e4d8'; g.lineWidth = 9; g.lineCap = 'round'; [[-48, -20], [20, 48]].forEach(([a, z]) => { g.beginPath(); g.moveTo(x + a, b - 562); g.lineTo(x + z, b - 566); g.stroke(); });
+  shape(() => { g.moveTo(x - 46, b - 470); g.quadraticCurveTo(x - 20, b - 492, x, b - 478); g.quadraticCurveTo(x + 20, b - 492, x + 46, b - 470); g.quadraticCurveTo(x, b - 462, x - 46, b - 470); }, '#f1ede2', 5);
+  g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.arc(x, b - 470, 18, 0.25, Math.PI - 0.25); g.stroke();
+  g.fillStyle = 'rgba(230,110,90,0.35)'; g.beginPath(); g.arc(x - 55, b - 485, 14, 0, 7); g.arc(x + 58, b - 485, 14, 0, 7); g.fill(); }
+
+function pill(txt, x, y) { g.font = `800 30px ${FONT}`; const w = g.measureText(txt).width + 70; shape(rr(x - w / 2, y - 26, w, 52, 26), '#1f1a24', 4); g.fillStyle = '#ff3b3b'; g.beginPath(); g.arc(x - w / 2 + 26, y, 8, 0, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x + 12, y + 1); }
+function glow(txt, x, y, size, col, glowCol) { g.font = `900 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.save(); g.shadowColor = glowCol; g.shadowBlur = 28; g.lineWidth = size * 0.16; g.strokeStyle = INK; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); g.restore(); }
+function caption(txt, y, col = '#fff') { g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 14; g.strokeStyle = INK; g.strokeText(txt, W / 2, y); g.fillStyle = col; g.fillText(txt, W / 2, y); }
+
+sky(); field(); treeA(); treeB(); g.save(); g.translate(560, 1700); g.scale(0.82, 0.82); g.translate(-545, -1640); farmer(); g.restore();
+pill('PART 1 | 5 SAAL BAAD', W / 2, 105); g.font = `700 24px ${FONT}`; g.fillStyle = '#2b1d16'; g.textAlign = 'center'; g.fillText('@kulmation', W / 2, 160);
+glow('ROZ PAANI', 290, 430, 66, '#7fe0ff', '#2fb6ff'); glow('KABHI-KABHAAR', 790, 600, 56, '#ffd23a', '#ffae00');
+caption('SAAL BEETE...', 1790);
+window.ready = true;
+</script></body></html>
