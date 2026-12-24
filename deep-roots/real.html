@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@font-face{font-family:Osw;src:url(fonts/oswald-latin-700-normal.woff2)}html,body{margin:0}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas><script>
+const c=document.getElementById('c'),g=c.getContext('2d'),W=1080,H=1920,F=n=>`700 ${n}px Osw`;
+const img=new Image();img.onload=async()=>{await document.fonts.load(F(40));
+ g.drawImage(img,0,0,W,H);
+ let gr=g.createLinearGradient(0,0,0,520);gr.addColorStop(0,'rgba(0,0,0,0.55)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,520);
+ gr=g.createLinearGradient(0,1500,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,0.6)');g.fillStyle=gr;g.fillRect(0,1500,W,420);
+ g.fillStyle='#ff3b3b';g.beginPath();g.arc(72,214,11,0,7);g.fill();g.font=F(40);g.fillStyle='#fff';g.textBaseline='middle';g.fillText('GEHRI JADEIN',96,216);
+ g.font='700 34px FreeSans,sans-serif';g.textAlign='right';g.fillText('@kulmation',W-64,216);
+ const tag=(t,x,y,bg)=>{g.font=F(44);g.textAlign='center';const w=g.measureText(t).width+50;g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=18;g.fillStyle=bg;g.beginPath();g.roundRect(x-w/2,y-38,w,76,14);g.fill();g.restore();g.fillStyle='#fff';g.fillText(t,x,y+2);};
+ tag('ROZ PAANI',335,470,'rgba(31,143,224,0.92)');tag('KABHI-KABHAAR',870,300,'rgba(224,69,122,0.92)');
+ g.font=F(140);g.textAlign='center';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#2a1406';g.strokeText('SAAL BEETE...',W/2,1730);
+ gr=g.createLinearGradient(0,1670,0,1790);gr.addColorStop(0,'#fff7e0');gr.addColorStop(1,'#ffcf3a');g.fillStyle=gr;g.fillText('SAAL BEETE...',W/2,1730);
+ window.ready=true;};img.src='real-raw.png';
+</script></body></html>
