@@ -25,3 +25,4 @@
 2026-12-25 07:31:27 dosti reel rendered and sent; observations this task: 0002 (keep real figures); user correction: use reference designs with white=Scout red=Qazi black=Gullu (instance-specific casting, not generalisable beyond 0002)
 2026-12-25 08:17 [user] session-start scan: files=2 parsed=2 principles=3
 2026-12-25 08:18 [dosti-vo+schedule-check] none logged — VO added, schedule checked, reel uploaded to Uplika (not scheduled); no user corrections; local server restart was routine
+2026-12-25 18:32 [dosti-schedule] none logged — dosti reel scheduled IG+FB 26 Dec 19:41 IST, YT 27 Dec 13:37 IST after user OK; YT call lost to a worker restart, checked the list (not created) and re-sent once
