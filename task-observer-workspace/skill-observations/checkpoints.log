@@ -29,3 +29,4 @@
 2026-12-25 19:22 [social-analysis] none logged — 12-day Uplika insights pulled (IG 31, YT 26, FB sample); hit Uplika 60/min rate limit once, waited and retried, routine
 2026-12-25 20:15 [31dec-carousel] none logged — 7-slide carousel built from the reel pencil kit, facts web-checked, sources saved; render-script path bug was mine and fixed in the next commit
 2026-12-25 20:26 [carousel-bold+crosscheck] logged 0003 fact-crosscheck-before-post (user correction: always cross-check facts); portfolio character added; GSTR-9 fee corrected to Rs 50-200/day
+2026-12-25 20:34 [carousel-grid] none logged; new reference applied as 31dec-grid.html (user direction, not a correction); no corrections or workarounds

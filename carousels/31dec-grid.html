@@ -1,0 +1,89 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Rubik;font-weight:300 900;src:url(fonts/rubik-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2190-2199}
+@font-face{font-family:Rubik;font-weight:300 900;src:url(fonts/rubik-latin-ext.woff2) format('woff2');unicode-range:U+0100-02FF,U+20A0-20C0}
+@font-face{font-family:Anton;src:url(fonts/anton-latin.woff2) format('woff2')}
+html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="slide" width="1080" height="1350"></canvas>
+<script>
+/* "31 Dec se pehle ye 5 kaam kar lo", grid version: off-white paper with a warped grid, a small black condensed heading,
+   one huge bright-green condensed word that runs off the edges, and the user's portfolio character rising from the bottom
+   over the type (look requested by the user from a reference carousel). Facts cross-checked: see SOURCES.md.
+   window.slide(i) returns slide i (0-6) as a PNG data URL. */
+'use strict';
+const c = document.getElementById('slide'), g = c.getContext('2d'), W = 1080, H = 1350, N = 7;
+const GREEN = '#19d35f', DGREEN = '#08953c', INK = '#0b0b0b', L = 64;
+const FACE = ['held', 'fedUp', 'dazed', 'pulled', 'smile', 'shut', 'hovered'], IMG = {};
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function paper() {
+  g.fillStyle = '#f3f2ee'; g.fillRect(0, 0, W, H);
+  seed = 7; g.fillStyle = 'rgba(0,0,0,.035)';
+  for (let k = 0; k < 9000; k++) g.fillRect(rnd() * W, rnd() * H, 1.6, 1.6);
+  // warped grid: straight-ish lines bent by a slow wave, like a sheet pulled in the middle
+  g.save(); g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 1.6; const S = 64;
+  const warp = (x, y) => { const dx = x - W * .5, dy = y - H * .62, d = Math.hypot(dx, dy) / 700, f = 60 * Math.exp(-d * d * 2.2);
+    return [x + dx / (Math.hypot(dx, dy) + 1) * f, y + dy / (Math.hypot(dx, dy) + 1) * f + 10 * Math.sin(x / 170)]; };
+  for (let x = -S; x <= W + S; x += S) { g.beginPath(); for (let y = -20; y <= H + 20; y += 12) { const [a, b] = warp(x, y); y < 0 ? g.moveTo(a, b) : g.lineTo(a, b); } g.stroke(); }
+  for (let y = -S; y <= H + S; y += S) { g.beginPath(); for (let x = -20; x <= W + 20; x += 12) { const [a, b] = warp(x, y); x < 0 ? g.moveTo(a, b) : g.lineTo(a, b); } g.stroke(); }
+  g.restore();
+}
+function header(i) {
+  g.save(); g.fillStyle = INK; g.textBaseline = 'alphabetic';
+  g.font = '500 34px Rubik'; g.fillText('by', L, 96); g.fillText('@kulmation', L, 136);
+  if (i > 0 && i < N - 1) { g.font = '72px Anton'; g.textAlign = 'center'; g.fillText(String(i).padStart(2, '0'), W / 2, 136); }
+  g.restore();
+}
+// small black condensed heading, centred, fitted to the width
+function label(t, y) { g.save(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '100px Anton'; const fs = Math.min(104, 100 * (W - 2 * L) / g.measureText(t).width); g.font = `${fs}px Anton`; g.fillText(t, W / 2, y); g.restore(); return y; }
+// huge green word: as wide as the page plus a bleed, so its edges run off
+function giant(t, top, maxH = 400) {
+  g.save(); g.font = '100px Anton'; const m = g.measureText(t), cap = m.actualBoundingBoxAscent;
+  const fs = Math.min(100 * W * 1.1 / m.width, 100 * maxH / cap); g.font = `${fs}px Anton`; g.fillStyle = GREEN; g.textAlign = 'center';
+  const y = top + cap * fs / 100; g.fillText(t, W / 2, y); g.restore(); return y;
+}
+function body(lines, top, maxw, fs = 42, lh = 58) {
+  g.save(); g.textBaseline = 'alphabetic'; let row = 0;
+  for (const ln of lines) {
+    if (!ln) { row += .5; continue; }
+    const words = []; ln.split('*').forEach((p, k) => p.split(' ').forEach(w => { if (w) words.push([w, k % 2 === 1]); }));
+    let x = L;
+    for (const [w, a] of words) { g.font = `${a ? 800 : 500} ${fs}px Rubik`; const ww = g.measureText(w).width, sp = g.measureText(' ').width;
+      if (x > L && x + ww > L + maxw) { row++; x = L; }
+      g.fillStyle = a ? DGREEN : '#1b1b1b'; g.fillText(w, x, top + row * lh); x += ww + sp; }
+    row++;
+  }
+  g.restore(); return top + row * lh;
+}
+function character(i, S = 720) { const im = IMG[FACE[i]]; g.drawImage(im, W - S + 110, H - S + 10, S, S); }
+function footer(i) {
+  g.save(); g.textBaseline = 'alphabetic'; g.font = '30px Anton'; g.fillStyle = INK;
+  if (i < N - 1) { g.fillText('SWIPE  →', L, H - 56); }
+  g.restore();
+}
+const SLIDES = [
+  ['YE 5 KAAM KAR LO', '31 DEC', ['*31 Dec 2026* se pehle ye 5 kaam nipta lo.', '', 'Warna late fee, refund ka nuksaan aur extra tax… *sab tumhari jeb se.*']],
+  ['ITR FILE NAHI KIYA?', 'ITR', ['FY 2025-26 ka *belated ITR* abhi bhi bharo.', 'Last date: *31 Dec 2026.*', '', 'Late fee: *₹1,000* (₹5 lakh tak income), warna *₹5,000.*']],
+  ['ITR MEIN GALTI HO GAYI?', 'REVISE', ['*Revised return* bharo.', '', '31 Dec tak: *koi fee nahi.*', '1 Jan 2027 se: *fee lagegi.*']],
+  ['REFUND ATKA HAI?', 'REFUND', ['31 Dec ke baad sirf *ITR-U* bachta hai.', '', 'ITR-U se *refund nahi milta,* upar se *kam se kam 25% extra tax.*']],
+  ['FILE KARNE SE PEHLE', 'AIS', ['incometax.gov.in pe *AIS / 26AS* kholo. TDS aur income match karo.', '', 'Mismatch = *notice ka khatra.*']],
+  ['BUSINESS HAI? MAT BHOOLO', 'GSTR-9', ['Turnover *₹2 crore* se zyada? Annual return *31 Dec 2026* tak.', '', 'Late fee: *₹50–₹200 har din* (turnover ke hisaab se).']],
+  ['DOST KO BHEJO', 'SAVE', ['Us dost ko bhejo jo ITR bhool gaya.', '', 'Comment karo: *DONE* ya *PENDING*']],
+];
+window.slide = i => {
+  paper(); header(i);
+  const [lab, big, txt] = SLIDES[i];
+  label(lab, 300);
+  const y = giant(big, 330, 340);
+  const yb = body(txt, y + 80, 450, 40, 54);
+  if (i === N - 1) {
+    g.save(); g.fillStyle = INK; g.beginPath(); g.roundRect(L, yb + 6, 430, 80, 40); g.fill();
+    g.font = '40px Anton'; g.fillStyle = GREEN; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+ FOLLOW @KULMATION', L + 215, yb + 48); g.restore();
+    g.save(); g.font = '500 24px Rubik'; g.fillStyle = '#555';
+    ['Sirf jaankari ke liye. Apni details', 'incometax.gov.in ya apne CA se', 'zaroor check karo.'].forEach((t, k) => g.fillText(t, L, H - 130 + k * 32)); g.restore();
+  }
+  character(i); footer(i);
+  return c.toDataURL('image/png');
+};
+Promise.all([...FACE.map(f => new Promise(r => { const im = new Image(); im.onload = r; im.src = `char/${f}.webp`; IMG[f] = im; })),
+  ...['500 40px Rubik', '800 40px Rubik', '40px Anton'].map(f => document.fonts.load(f, 'A₹'))]).then(() => { window.ready = true; });
+</script></body></html>

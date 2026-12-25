@@ -32,3 +32,8 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
 - Revised return till 31 Mar 2027 with a fee after 31 Dec: matched by
   https://taxgst.in/missed-itr-deadline-belated-revised-return-2026/ (fee amount differs between sources, so the slide gives none).
 - GSTR-9 due 31 Dec 2026: matched by https://www.taxmann.com/post/blog/gstr-9-due-date
+
+## 31dec-grid.html: same cross-checked facts, grid look
+
+- Look: off-white paper with a warped grid, black condensed heading, one huge green condensed word, the portfolio character rising from the bottom (after a second reference carousel the user shared).
+- Font: Anton (SIL Open Font License), `carousels/fonts/anton-latin.woff2`.
