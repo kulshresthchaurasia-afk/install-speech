@@ -62,9 +62,9 @@ const SLIDES = [
   i => { const y = bigType(['*31* DEC', 'SE PEHLE', 'YE 5 KAAM', 'KAR LO.'], 130, 200, .86); body(['Warna late fee, refund ka nuksaan aur extra tax… *sab tumhari jeb se.*'], y + 100); footer(i); },
   i => item(i, '01', ['*ITR* FILE', 'NAHI KIYA?'], ['FY 2025-26 ka *belated ITR* abhi bhi bhar sakte ho. Last date: *31 Dec 2026.*', '', 'Late fee: *₹1,000* (income ₹5 lakh tak) ya *₹5,000* (usse zyada).']),
   i => item(i, '02', ['*GALTI* HO', 'GAYI?'], ['ITR mein galti? *Revised return* bharo.', '31 Dec tak: *koi fee nahi.*', '1 Jan 2027 se: *fee lagegi.*']),
-  i => item(i, '03', ['*REFUND*', 'ATKA HAI?'], ['31 Dec ke baad sirf *ITR-U* bachta hai. ITR-U se *refund nahi milta,* upar se *25%+ extra tax.*']),
+  i => item(i, '03', ['*REFUND*', 'ATKA HAI?'], ['31 Dec ke baad sirf *ITR-U* bachta hai. ITR-U se *refund nahi milta,* upar se *kam se kam 25% extra tax.*']),
   i => item(i, '04', ['*AIS* CHECK', 'KARO PEHLE.'], ['incometax.gov.in pe *AIS / 26AS* kholo. TDS aur income match karo.', 'Mismatch = *notice ka khatra.*'], 230),
-  i => item(i, '05', ['*GSTR-9*', 'MAT BHOOLO.'], ['Business hai? Turnover *₹2 crore* se zyada? Annual return *31 Dec 2026* tak.', 'Late fee: *₹200 har din.*'], 230),
+  i => item(i, '05', ['*GSTR-9*', 'MAT BHOOLO.'], ['Business hai? Turnover *₹2 crore* se zyada? Annual return *31 Dec 2026* tak.', 'Late fee: *₹50–₹200 har din* (turnover ke hisaab se).'], 230),
   i => { const y = bigType(['*SAVE* KARO.', 'DOST KO', 'BHEJO.'], 130, 210, .86);
     const yb = body(['Us dost ko bhejo jo ITR bhool gaya.', 'Comment karo: *DONE* ya *PENDING*'], y + 100);
     g.save(); g.fillStyle = RED; g.beginPath(); g.roundRect(L, yb - 10, 520, 96, 48); g.fill(); g.font = '900 42px Rubik'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+ FOLLOW KULMATION', L + 260, yb + 38); g.restore();

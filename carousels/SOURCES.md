@@ -12,7 +12,8 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
   https://www.casansaar.com/articles-itr-filing/belated-and-revised-itr-for-ay-2026-27-know-the-deadlines-late-fees-and-new-tax-rules/4567.html
 - After 31 Dec only ITR-U is left; it carries extra tax from 25% and cannot claim a refund:
   https://taxgarden.in/blog/belated-revised-updated-itr-return-guide-india-ay-2026-27
-- GSTR-9 for FY 2025-26 due 31 Dec 2026 for turnover above Rs 2 crore; late fee Rs 200 a day:
+- GSTR-9 for FY 2025-26 due 31 Dec 2026 for turnover above Rs 2 crore; late fee Rs 50 to Rs 200 a day by turnover slab, with caps (corrected 25 Dec after a cross-check; an earlier draft said a flat Rs 200):
+  https://www.taxmann.com/post/blog/gstr-9-late-fee ,
   https://www.caclubindia.com/articles/gstr9-due-date-for-fy-202526-latest-update-56584.asp ,
   https://www.cleartax.com/in/gstr-9-annual-return
 
@@ -22,3 +23,12 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
 - Font: Rubik (SIL Open Font License), in `carousels/fonts/`.
 - Character: the user's own portfolio character (7 expressions), copied from images/face/ in the user's repo kulshresthchaurasia-afk/kulshresthchaurasia-afk.github.io into `carousels/char/`.
 - Render: `node carousels/render.js <outdir> 31dec-bold.html` (run from a folder that has Playwright).
+
+## Cross-check, 25 Dec 2026
+- ITR-U cannot claim or raise a refund, and carries extra tax: confirmed on the Income Tax Department's own page,
+  https://www.incometaxindia.gov.in/w/updated-return-of-income (rates there: 25% or 50%; newer sources list up to 70%, so the slide says "kam se kam 25%").
+- Belated ITR 31 Dec 2026 and the 234F fee of Rs 1,000 / Rs 5,000: matched by
+  https://taxguru.in/income-tax/missed-31-december-deadlines-belated-revised-updated-return-ay-2026-27.html
+- Revised return till 31 Mar 2027 with a fee after 31 Dec: matched by
+  https://taxgst.in/missed-itr-deadline-belated-revised-return-2026/ (fee amount differs between sources, so the slide gives none).
+- GSTR-9 due 31 Dec 2026: matched by https://www.taxmann.com/post/blog/gstr-9-due-date
