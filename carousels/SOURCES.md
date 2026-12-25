@@ -15,3 +15,10 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
 - GSTR-9 for FY 2025-26 due 31 Dec 2026 for turnover above Rs 2 crore; late fee Rs 200 a day:
   https://www.caclubindia.com/articles/gstr9-due-date-for-fy-202526-latest-update-56584.asp ,
   https://www.cleartax.com/in/gstr-9-annual-return
+
+## 31dec-bold.html: same facts, bold-type look
+
+- Look: white page, heavy black type, one red word with red sparks, after a reference post the user shared.
+- Font: Rubik (SIL Open Font License), in `carousels/fonts/`.
+- Character: the user's own portfolio character (7 expressions), copied from images/face/ in the user's repo kulshresthchaurasia-afk/kulshresthchaurasia-afk.github.io into `carousels/char/`.
+- Render: `node carousels/render.js <outdir> 31dec-bold.html` (run from a folder that has Playwright).
