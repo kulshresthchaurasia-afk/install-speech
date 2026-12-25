@@ -5,3 +5,7 @@
 2026-12-19 03:13 [user] session start 4-5: activation=CLAUDE.md block present concurrency=ok
 2026-12-24 03:28 [user] session start: 1 storage=ok 2 scan=files 1 parsed 1 3 review=last never, marker absent 6 staged=none 7 log=1 entries; 4-5 appended by the session
 2026-12-24 03:28 [user] session start 4-5: activation=CLAUDE.md block present concurrency=ok
+2026-12-25 06:14 [user] session start: 1 storage=ok 2 scan=files 1 parsed 1 3 review=last never, marker absent 6 staged=none 7 log=1 entries; 4-5 appended by the session
+2026-12-25 06:14 [user] session start 4-5: activation=ok (CLAUDE.md block stamp v3.13.0 = template v3.13.0) concurrency=ok (one file per observation)
+2026-12-25 06:40 [fonts] session start: 1 storage=ok 2 scan=files 1 parsed 1 3 review=last never, marker absent 6 staged=none 7 log=1 entries; 4-5 appended by the session
+2026-12-25 06:40 [fonts] session start 4-5: activation=ok (CLAUDE.md block stamp v3.13.0 = template v3.13.0) concurrency=ok
