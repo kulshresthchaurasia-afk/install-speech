@@ -210,16 +210,16 @@ function makeStage() {
 
 /* ---------- characters: Kulmation's own caricatures ---------- */
 const SPEC = {
-  scout: { H: 1.07, bw: 160, skin: '#d9a07a', hair: '#1b1514', top: '#2b2a31', topK: 'jacket', inner: '#efede6', pants: '#3a4660', shoe: '#efebe2', hairK: 'swept', beard: 'full', long: true, headset: true },
-  qazi: { H: .94, bw: 206, skin: '#eab68e', hair: '#221a17', top: '#3d8070', topK: 'pheran', trim: '#e6b54a', pants: '#ece4d2', shoe: '#6a4a32', hairK: 'spiky', beard: 'goatee', round: true, blush: true, long: true },
-  gullu: { H: 1.1, bw: 188, skin: '#c98d62', hair: '#191414', top: '#cf3b33', topK: 'track', pants: '#26252c', shoe: '#f1ede4', hairK: 'fade', stubble: true, long: true, armStripe: '#f5f1e6' },
+  scout: { H: 1.08, bw: 150, skin: '#d4a07c', hair: '#1d1716', top: '#66646c', topK: 'shearling', fur: '#8d8a92', inner: '#1f1e23', pants: '#242329', shoe: '#efebe2', hairK: 'buzz', beard: 'light', stubble: true, long: true, slimFace: true },
+  qazi: { H: .94, bw: 210, skin: '#eab68e', hair: '#221a17', top: '#26252b', topK: 'track', inner: '#f4f1ea', pants: '#2c2b31', shoe: '#e9e4da', hairK: 'spiky', beard: 'goatee', round: true, blush: true, long: true, armStripe: '#f5f1e6' },
+  gullu: { H: 1.06, bw: 176, skin: '#c98d62', hair: '#1c1615', top: '#f3efe6', topK: 'vest', vest: '#7c2a35', pants: '#25242a', shoe: '#2b2a30', hairK: 'long', bandana: '#d23b33', stubble: true, earring: true, chain: true, long: false },
   teesra: { H: 1.12, bw: 182, skin: '#3b3442', hair: '#2a2430', top: '#3b3442', topK: 'plain', pants: '#2f2936', shoe: '#2a2430', hairK: 'none', shadow: true, long: true },
 };
 function drawChar(x, key, P, t) {
   const S = SPEC[key], Hh = S.H, f = P.f ?? 1, sf = f >= 0 ? 1 : -1, bw = S.bw, bw2 = bw / 2;
   const legL = 190 * Hh, torH = 205 * Hh, hipY = -legL, shY = hipY - torH;
   const rx = S.round ? 116 : 102, ry = S.round ? 106 : 112, headY = shY - ry * .92 - 8;
-  const bob = P.bob || 0, shx = P.shake ? Math.sin(t * 55) * P.shake * 4 : 0, hairUp = { swept: 46, spiky: 34, fade: 22 }[S.hairK] ?? 10;
+  const bob = P.bob || 0, shx = P.shake ? Math.sin(t * 55) * P.shake * 4 : 0, hairUp = { swept: 46, spiky: 34, fade: 22, buzz: 10, long: 26 }[S.hairK] ?? 10;
   P._head = [P.x + (P.hdx || 0), P.y + bob + headY - ry - hairUp];
   P._face = [P.x + (P.hdx || 0) + f * 12, P.y + bob + headY + 10];
   x.save(); x.translate(P.x + shx, P.y + bob); if (P.alpha != null) x.globalAlpha *= P.alpha;
@@ -249,6 +249,15 @@ function drawChar(x, key, P, t) {
     for (let i = 0; i < 5; i++) line(x, [[-bw2 + 24 + i * 40, shY + 44], [-bw2 + 12 + i * 46, tb - 4]], 2.5, shadeOf(S.top), .35);
     line(x, [[-hip2, tb - 22], [hip2, tb - 22]], 9, S.trim, .9);
   }
+  if (S.topK === 'shearling') {
+    sk(x, POLY([[-34, shY - 2], [34, shY - 2], [28, tb + 2], [-28, tb + 2]]), S.inner, { lw: 3.5, shade: false });
+    for (const s of [-1, 1]) sk(x, POLY([[s * 36, shY - 4], [s * 14, shY + 60], [s * 30, tb + 4], [s * 58, tb + 4], [s * 62, shY + 12]]), S.fur, { lw: 3.5, sa: .3, ta: .6, texCol: '#b9b6bd' });
+    line(x, [[24, shY + 70], [26, tb]], 3, '#9b9aa2', .8);
+  }
+  if (S.topK === 'vest') {
+    for (const s of [-1, 1]) sk(x, POLY([[s * 30, shY - 2], [s * (bw2 + 4), shY - 2], [s * (bw2 + 4), tb + 4], [s * 18, tb + 4], [s * 22, shY + 90]]), S.vest, { lw: 4, sa: .45 });
+    for (let i = 0; i < 3; i++) sk(x, E(-24, shY + 120 + i * 34, 5, 5), '#e6c36a', { lw: 1.5, shade: false, tex: false });
+  }
   if (S.topK === 'track') {
     line(x, [[0, shY + 6], [0, tb]], 4, '#e8e2d6', .85);
     for (const s of [-1, 1]) line(x, [[s * (bw2 - 8), shY + 30], [s * (hip2 - 6), tb]], 7, '#f5f1e6', .9);
@@ -256,16 +265,18 @@ function drawChar(x, key, P, t) {
   }
   x.restore();
   if (pher) { line(x, [[-36, shY + 4], [0, shY + 36], [36, shY + 4]], 10, S.trim, .95, true); for (let i = 0; i < 5; i++) { const yy = shY + 54 + i * 24; sk(x, POLY([[0, yy - 9], [8, yy], [0, yy + 9], [-8, yy]]), S.trim, { lw: 2, shade: false, tex: false }); } }
-  else if (S.topK === 'track') sk(x, RR(-38, shY - 14, 76, 28, 9), S.top, { lw: 3.5, shade: false });
-  else if (S.topK !== 'jacket' && !S.shadow) line(x, [[-30, shY + 2], [0, shY + 26], [30, shY + 2]], 4, INK, .8, true);
+  else if (S.topK === 'track') { sk(x, POLY([[-22, shY - 2], [22, shY - 2], [0, shY + 40]]), S.inner, { lw: 3, shade: false }); for (const s of [-1, 1]) sk(x, POLY([[s * 22, shY - 6], [s * 44, shY - 18], [s * 52, shY + 4], [s * 6, shY + 48]]), S.top, { lw: 3.5, shade: false }); }
+  else if (S.topK === 'shearling') for (const s of [-1, 1]) sk(x, POLY([[s * 18, shY - 20], [s * 58, shY - 10], [s * 64, shY + 26], [s * 30, shY + 30]]), S.fur, { lw: 3.5, sa: .3, ta: .6, texCol: '#b9b6bd' });
+  if (S.chain) { line(x, [[-28, shY + 4], [0, shY + 40], [28, shY + 4]], 3.5, '#c9a64a', .95, true); sk(x, E(0, shY + 44, 6, 7), '#e0c060', { lw: 2, shade: false, tex: false }); }
+  else if (S.topK !== 'jacket' && S.topK !== 'shearling' && !S.shadow) line(x, [[-30, shY + 2], [0, shY + 26], [30, shY + 2]], 4, INK, .8, true);
   if (S.headset) { const hy = shY + 6; line(x, [[-44, hy + 22], [0, hy + 44], [44, hy + 22]], 8, '#25252b', .95, true); for (const s of [-1, 1]) { sk(x, RR(s * 45 - 17, hy - 14, 34, 46, 12), '#25252b', { lw: 4, shade: false }); line(x, [[s * 45 - 8, hy - 4], [s * 45 + 8, hy - 4]], 3.5, '#e8453a', .95); } }
-  if (!pher && !S.shadow) line(x, [[-hip2 + 4, hipY + 6], [hip2 - 4, hipY + 6]], 4, INK, .5);
+  if (!pher && !S.shadow && S.topK !== 'vest') line(x, [[-hip2 + 4, hipY + 6], [hip2 - 4, hipY + 6]], 4, INK, .5);
   const ua = 98 * Hh, fa = 92 * Hh, aw = S.round ? 42 : 36; P._hands = {};
   for (const [s, A] of [[-1, P.aL || [.12, .06]], [1, P.aR || [.12, .06]]]) {
     const sx = s * (bw2 - 16), sy = shY + 30, d1 = [s * Math.sin(A[0]), Math.cos(A[0])], d2 = [s * Math.sin(A[1]), Math.cos(A[1])];
     const e = [sx + d1[0] * ua, sy + d1[1] * ua], h = [e[0] + d2[0] * fa, e[1] + d2[1] * fa];
     if (S.long) limb(x, [[sx, sy], e, h], pher ? aw + 8 : aw, S.top);
-    else { limb(x, [[sx, sy], e, h], aw - 8, S.skin); limb(x, [[sx, sy], [lerp(sx, e[0], .6), lerp(sy, e[1], .6)]], aw + 6, S.top); }
+    else { limb(x, [[sx, sy], e, h], aw - 6, S.skin); limb(x, [[sx, sy], [lerp(sx, e[0], .55), lerp(sy, e[1], .55)]], aw + 6, S.top); }
     if (S.armStripe) line(x, [[sx + s * 9, sy], [e[0] + s * 9, e[1]], [h[0] + s * 7, h[1]]], 5, S.armStripe, .9);
     if (S.trim) sk(x, E(lerp(e[0], h[0], .84), lerp(e[1], h[1], .84), 27, 15, Math.atan2(d2[1], d2[0]) + Math.PI / 2), S.trim, { lw: 3, shade: false });
     hand(x, S, h, d2, A[2]);
@@ -286,9 +297,12 @@ function hand(x, S, h, d2, item) {
 function drawHead(x, S, P, rx, ry, t) {
   const f = P.f ?? 1, fo = f * 12;
   if (S.shadow) { shadowHead(x, S, P, rx, ry, t, fo); return; }
+  if (S.hairK === 'long') longHairBack(x, S, rx, ry);
+  if (S.slimFace) { rx *= .93; ry *= 1.03; }
   for (const s of [-1, 1]) sk(x, E(s * (rx - 4) - fo * .3, 6, 19, 27), S.skin, { lw: 4.5, sa: .5 });
-  const face = E(0, 0, rx, ry); sk(x, face, S.skin, { lw: 5.5, sx: -18, sy: -14, sa: .42 });
-  if (S.stubble) { const r = rng(3); x.save(); x.clip(face); x.fillStyle = '#4a3a34'; for (let i = 0; i < 170; i++) { const a = r() * Math.PI, rr = .55 + r() * .45, px = Math.cos(a) * rx * rr * .9, py = 18 + Math.sin(a) * ry * rr * .78; if (py > 34) { x.globalAlpha = .33; x.fillRect(px + fo * .5, py, 2.2, 2.2); } } x.restore(); }
+  if (S.earring) sk(x, E(-(rx - 2) - fo * .3, 34, 7, 7), '#e0c060', { lw: 2.5, shade: false, tex: false });
+  const face = S.slimFace ? (() => { const p = new Path2D(); p.moveTo(-rx, -ry * .15); p.bezierCurveTo(-rx, -ry * 1.3, rx, -ry * 1.3, rx, -ry * .15); p.bezierCurveTo(rx, ry * .55, rx * .45, ry, 0, ry); p.bezierCurveTo(-rx * .45, ry, -rx, ry * .55, -rx, -ry * .15); p.closePath(); return p; })() : E(0, 0, rx, ry); sk(x, face, S.skin, { lw: 5.5, sx: -18, sy: -14, sa: .42 });
+  if (S.stubble) { const r = rng(3), dens = S.beard === 'light' ? 420 : 170; x.save(); x.clip(face); x.fillStyle = S.beard === 'light' ? '#2e2422' : '#4a3a34'; for (let i = 0; i < dens; i++) { const a = r() * Math.PI, rr = .55 + r() * .45, px = Math.cos(a) * rx * rr * .9, py = 18 + Math.sin(a) * ry * rr * .78; if (py > 34) { x.globalAlpha = .33; x.fillRect(px + fo * .5, py, 2.2, 2.2); } } x.restore(); }
   if (S.beard) beard(x, S, rx, ry, fo);
   if (P.dark) { x.save(); x.clip(face); x.globalAlpha = .6 * P.dark; x.fillStyle = hatch('#2c2232', x, 1.4); x.fillRect(-rx, -ry, rx * 2, ry * .98); x.restore(); }
   const ex = P.expr || 'happy';
@@ -297,6 +311,8 @@ function drawHead(x, S, P, rx, ry, t) {
   if (S.hairK === 'swept') sweptHair(x, S, rx, ry, f);
   if (S.hairK === 'spiky') spikyHair(x, S, rx, ry);
   if (S.hairK === 'fade') fadeHair(x, S, rx, ry);
+  if (S.hairK === 'buzz') buzzHair(x, S, rx, ry);
+  if (S.hairK === 'long') longHairFront(x, S, rx, ry, f);
   if (P.tears) tears(x, P, t, fo);
   if (P.sweat) sweat(x, P, t, rx);
 }
@@ -307,6 +323,8 @@ function beard(x, S, rx, ry, fo) {
     p.lineTo(rx * .8, 18); p.quadraticCurveTo(mx + mw + 24, my - 12, mx + mw + 8, my + 4); p.quadraticCurveTo(mx, my + 30, mx - mw - 8, my + 4); p.quadraticCurveTo(mx - mw - 24, my - 12, -rx * .8, 18); p.closePath();
     sk(x, p, S.hair, { lw: 4, sa: .3, ta: .45, texCol: '#5a4c48' });
   }
+  if (S.beard === 'light') { const m2 = new Path2D(); m2.moveTo(mx - mw + 4, my - 4); m2.quadraticCurveTo(mx, my - 18, mx + mw - 4, my - 4); m2.quadraticCurveTo(mx, my - 9, mx - mw + 4, my - 4); m2.closePath(); sk(x, m2, S.hair, { lw: 2.5, shade: false, tex: false, alpha: .85 });
+    const cp = new Path2D(); cp.moveTo(mx - 26, my + 26); cp.quadraticCurveTo(mx, my + 20, mx + 26, my + 26); cp.quadraticCurveTo(mx + 20, my + 52, mx, my + 56); cp.quadraticCurveTo(mx - 20, my + 52, mx - 26, my + 26); cp.closePath(); sk(x, cp, '#3a2e2b', { lw: 0, shade: false, ta: .5, alpha: .55 }); return; }
   const m = new Path2D(); m.moveTo(mx - mw - 6, my - 1); m.quadraticCurveTo(mx - mw * .5, my - 21, mx, my - 13); m.quadraticCurveTo(mx + mw * .5, my - 21, mx + mw + 6, my - 1); m.quadraticCurveTo(mx + mw * .5, my - 8, mx, my - 5); m.quadraticCurveTo(mx - mw * .5, my - 8, mx - mw - 6, my - 1); m.closePath();
   sk(x, m, S.hair, { lw: 3.5, shade: false, ta: .4, texCol: '#5a4c48' });
   if (S.beard === 'goatee') { const gp = new Path2D(); gp.moveTo(mx - 18, my + 22); gp.quadraticCurveTo(mx, my + 15, mx + 18, my + 22); gp.quadraticCurveTo(mx + 12, my + 46, mx, my + 56); gp.quadraticCurveTo(mx - 12, my + 46, mx - 18, my + 22); gp.closePath(); sk(x, gp, S.hair, { lw: 3.5, shade: false, ta: .4 }); }
@@ -402,6 +420,30 @@ function fadeHair(x, S, rx, ry) {
   const p = new Path2D(); p.moveTo(-rx * .82, -ry * .5); p.bezierCurveTo(-rx * .94, -ry * 1.3, rx * .94, -ry * 1.3, rx * .82, -ry * .5); p.bezierCurveTo(rx * .4, -ry * .7, -rx * .4, -ry * .7, -rx * .82, -ry * .5); p.closePath();
   sk(x, p, S.hair, { lw: 5, sa: .3, ta: .4, texCol: '#4d4040' });
   for (let i = 0; i < 5; i++) line(x, [[-rx * .55 + i * 28, -ry * .7], [-rx * .45 + i * 28, -ry * 1.02]], 2.5, '#6b5a55', .55);
+}
+function buzzHair(x, S, rx, ry) {
+  const p = new Path2D(); p.moveTo(-rx * .97, -ry * .2); p.bezierCurveTo(-rx * 1.02, -ry * 1.24, rx * 1.02, -ry * 1.24, rx * .97, -ry * .2); p.bezierCurveTo(rx * .78, -ry * .5, rx * .4, -ry * .64, 0, -ry * .66); p.bezierCurveTo(-rx * .4, -ry * .64, -rx * .78, -ry * .5, -rx * .97, -ry * .2); p.closePath();
+  x.save(); x.globalAlpha *= .9; sk(x, p, '#3b3230', { lw: 3, sa: .25, ta: .6, texCol: '#7a6c68' }); x.restore();
+  x.save(); x.clip(p); x.fillStyle = '#1d1716'; const r = rng(9); for (let i = 0; i < 260; i++) { const a = Math.PI + r() * Math.PI, rr = r(), px = Math.cos(a) * rx * rr, py = Math.sin(a) * ry * 1.05 * rr - ry * .1; x.globalAlpha = .5; x.fillRect(px, py, 2.4, 2.4); } x.restore();
+}
+function longHairBack(x, S, rx, ry) {
+  const p = new Path2D(); p.moveTo(-rx * .9, -ry * .7); p.bezierCurveTo(-rx * 1.22, -ry * .1, -rx * 1.3, ry * .5, -rx * 1.08, ry * .98);
+  p.lineTo(-rx * .7, ry * .7); p.lineTo(rx * .7, ry * .7); p.lineTo(rx * 1.08, ry * .98);
+  for (const s of [-1, 1]) {} p.bezierCurveTo(rx * 1.3, ry * .5, rx * 1.22, -ry * .1, rx * .9, -ry * .7); p.closePath();
+  sk(x, p, S.hair, { lw: 5, sa: .35, ta: .45, texCol: '#5a4c48' });
+  for (let i = 0; i < 6; i++) { const s = i < 3 ? -1 : 1, k = i % 3; line(x, [[s * rx * (1.02 + k * .06), -ry * .1], [s * rx * (1.16 + k * .04), ry * .45], [s * rx * (.98 + k * .05), ry * .9]], 2.5, '#6b5a55', .5, true); }
+}
+function longHairFront(x, S, rx, ry, f) {
+  x.save(); if (f < 0) x.scale(-1, 1);
+  const p = new Path2D(); p.moveTo(-rx * 1.06, ry * .3); p.bezierCurveTo(-rx * 1.18, -ry * 1.62, rx * 1.18, -ry * 1.62, rx * 1.06, ry * .3);
+  p.bezierCurveTo(rx * .92, -ry * .15, rx * .7, -ry * .48, rx * .2, -ry * .52); p.quadraticCurveTo(-rx * .25, -ry * .36, -rx * .55, -ry * .5); p.bezierCurveTo(-rx * .86, -ry * .3, -rx * .9, -ry * .05, -rx * 1.02, ry * .25); p.closePath();
+  sk(x, p, S.hair, { lw: 5, sa: .3, ta: .45, texCol: '#5a4c48' });
+  const b = new Path2D(); b.moveTo(-rx * 1.04, -ry * .5); b.quadraticCurveTo(0, -ry * .9, rx * 1.04, -ry * .5); b.lineTo(rx * 1.0, -ry * .26); b.quadraticCurveTo(0, -ry * .66, -rx * 1.0, -ry * .26); b.closePath();
+  sk(x, b, S.bandana, { lw: 4.5, sa: .35, ta: .3 });
+  x.save(); x.clip(b); x.fillStyle = '#fff4e6'; for (let i = 0; i < 14; i++) { const xx = -rx + i * rx / 7, yy = -ry * .48 - Math.cos(xx / rx * 1.2) * ry * .18; x.beginPath(); x.arc(xx, yy, 4, 0, 6.283); x.fill(); } x.restore();
+  sk(x, POLY([[-rx * 1.0, -ry * .42], [-rx * 1.36, -ry * .2], [-rx * 1.28, -ry * .02], [-rx * .98, -ry * .3]]), S.bandana, { lw: 3.5, shade: false });
+  sk(x, POLY([[-rx * 1.0, -ry * .36], [-rx * 1.24, ry * .16], [-rx * 1.08, ry * .22], [-rx * .96, -ry * .26]]), S.bandana, { lw: 3.5, shade: false });
+  x.restore();
 }
 function tears(x, P, t, fo) {
   const k = P.tears;
@@ -654,7 +696,7 @@ function ui(t, C, PS) {
   if (t >= 35.2 && t < 40.0) confetti(t, 35.2); if (t >= 40.0) confetti(t, 40.1, 130);
   tapeTitle(t);
   strip('BB20 ki sabse MAST TIKDI 😂', 540, 430, .45, 3.0, t, { fs: 80 });
-  for (const [k, col] of [['scout', '#2b2a31'], ['qazi', '#2f7a68'], ['gullu', '#cf3b33']]) { nameTag(k.toUpperCase(), PS[k], C, .6 + (k === 'qazi' ? .12 : k === 'gullu' ? .24 : 0), 3.0, t, col); nameTag(k.toUpperCase(), PS[k], C, 40.3, 42.6, t, col); }
+  for (const [k, col] of [['scout', '#4a4950'], ['qazi', '#2f7a68'], ['gullu', '#7c2a35']]) { nameTag(k.toUpperCase(), PS[k], C, .6 + (k === 'qazi' ? .12 : k === 'gullu' ? .24 : 0), 3.0, t, col); nameTag(k.toUpperCase(), PS[k], C, 40.3, 42.6, t, col); }
   sticky('#1 MIRCHI KORMA 🌶️', 270, 330, 3.3, 6.2, t, -.05);
   sticky('#2 BHABIJI 🙏', 250, 330, 10.1, 12.8, t, -.06);
   sticky('#3 OSCAR ACT 👻', 260, 330, 16.1, 18.7, t, -.05);
@@ -710,9 +752,9 @@ window.frame = (t, q = .9) => {
 
 /* ---------- character sheet: window.sheet(0) = line-up, sheet(1..3) = one character, 4 expressions ---------- */
 const CAST = [
-  ['scout', 'SCOUT OP', '#2b2a31', ['Full beard', 'Swept-back hair', 'Dark jacket', 'Gaming headset']],
-  ['qazi', 'QAZI TOUQEER', '#2f7a68', ['Round face, goatee', 'Spiky hair', 'Kashmiri pheran', 'Singer with a mic']],
-  ['gullu', 'GULLU', '#cf3b33', ['Short fade', 'Stubble', 'Red tracksuit', 'Tallest of the three']],
+  ['scout', 'SCOUT OP', '#4a4950', ['Buzz cut (post-shave)', 'Light beard, moustache', 'Grey fur-collar jacket', 'Slim build']],
+  ['qazi', 'QAZI TOUQEER', '#2f7a68', ['Round face, chubby', 'Spiky hair, goatee', 'Black track jacket', 'Singer with a mic']],
+  ['gullu', 'GULLU', '#7c2a35', ['Long wavy hair', 'Red bandana, earring', 'Maroon vest, white tee', 'Stubble, chain']],
 ];
 window.sheet = (i = 0, q = .92) => {
   BOIL = 3; SKN = 0; const t = 1.0;
@@ -723,7 +765,7 @@ window.sheet = (i = 0, q = .92) => {
     g.save(); g.font = '700 46px Kalam, sans-serif'; g.fillStyle = '#5a4640'; g.textAlign = 'center'; g.fillText('Kulmation · BB20 dosti reel · colored pencil', 540, 270); g.restore();
     const xs = [190, 540, 890], ys = 1290, SC = 1.08;
     g.save(); g.scale(SC, SC);
-    CAST.forEach(([k], j) => { const P = base(xs[j] / SC, j === 0 ? .35 : j === 2 ? -.35 : 0, 'happy'); P.y = ys / SC; if (k === 'qazi') P.aR = [.42, -2.55, 'mic']; if (k === 'scout') { P.aL = [2.6, 2.9]; P.expr = 'grin'; } if (k === 'gullu') { P.aL = P.aR = CROSS; P.expr = 'smirk'; } shadow(g, P.x, SPEC[k].bw * .72, P.y + 2); drawChar(g, k, P, t); CAST[j].P = P; });
+    CAST.forEach(([k], j) => { const P = base(xs[j] / SC, j === 0 ? .35 : j === 2 ? -.35 : 0, 'happy'); P.y = ys / SC; if (k === 'qazi') P.aR = [.42, -2.55, 'mic']; if (k === 'scout') { P.aL = [2.6, 2.9]; P.expr = 'grin'; } if (k === 'gullu') { P.aR = [.95, -1.25, 'point']; P.expr = 'grin'; } shadow(g, P.x, SPEC[k].bw * .72, P.y + 2); drawChar(g, k, P, t); CAST[j].P = P; });
     g.restore();
     CAST.forEach(([k, name, col, notes], j) => {
       const cx = xs[j]; g.save(); g.translate(cx, 1395); g.font = '50px Bangers, sans-serif'; const w = g.measureText(name).width + 40; sk(g, RR(-w / 2, -36, w, 72, 10), col, { lw: 4, shade: false, ta: .25 }); g.fillStyle = '#fffaf0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 0, 3); g.restore();
