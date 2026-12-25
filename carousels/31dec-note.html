@@ -1,0 +1,103 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Rubik;font-weight:300 900;src:url(fonts/rubik-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2190-2199}
+@font-face{font-family:Rubik;font-weight:300 900;src:url(fonts/rubik-latin-ext.woff2) format('woff2');unicode-range:U+0100-02FF,U+20A0-20C0}
+@font-face{font-family:Itim;src:url(fonts/itim.ttf) format('truetype')}
+html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="slide" width="1080" height="1350"></canvas>
+<script>
+/* "31 Dec se pehle ye 5 kaam kar lo", notepad version: blue denim background, a numbered white box, a two-line title
+   with the second line on an orange bar, the point written on a spiral notepad page, the user's portfolio character
+   on the right and the Kulmation play-button mascot on the left (layout requested by the user from a reference carousel).
+   Facts cross-checked: see SOURCES.md. window.slide(i) returns slide i (0-6) as a PNG data URL. */
+'use strict';
+const c = document.getElementById('slide'), g = c.getContext('2d'), W = 1080, H = 1350, N = 7;
+const ORANGE = '#f39a3c', ACC = '#d4501c', INK = '#202020', HAND = 'Itim, Rubik, sans-serif';
+const FACE = ['held', 'fedUp', 'dazed', 'pulled', 'smile', 'shut', 'hovered'], IMG = {};
+let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function denim() {
+  const gr = g.createRadialGradient(W / 2, H * .45, 100, W / 2, H * .5, 950); gr.addColorStop(0, '#3a72b4'); gr.addColorStop(1, '#173f73');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  seed = 3; g.save(); g.lineWidth = 2;
+  for (let k = -H; k < W; k += 7) { g.strokeStyle = `rgba(255,255,255,${.03 + rnd() * .05})`; g.beginPath(); g.moveTo(k, H); g.lineTo(k + H, 0); g.stroke(); }
+  for (let k = 0; k < 16000; k++) { g.fillStyle = rnd() < .5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,30,.10)'; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+  g.restore();
+}
+function fit(t, size, maxw, font = HAND) { g.font = `${size}px ${font}`; const w = g.measureText(t).width; return w > maxw ? size * maxw / w : size; }
+function title(a, b) {
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  let fs = fit(a, 92, 860); g.font = `${fs}px ${HAND}`; g.lineWidth = 10; g.strokeStyle = 'rgba(10,30,70,.55)'; g.strokeText(a, W / 2, 150); g.fillStyle = '#fff'; g.fillText(a, W / 2, 150);
+  fs = fit(b, 92, 860); g.font = `${fs}px ${HAND}`; const bw = Math.min(W - 40, g.measureText(b).width + 90);
+  g.fillStyle = ORANGE; g.beginPath(); g.roundRect((W - bw) / 2, 200, bw, 112, 30); g.fill();
+  g.lineWidth = 8; g.strokeStyle = 'rgba(120,50,0,.45)'; g.strokeText(b, W / 2, 258); g.fillStyle = '#fff'; g.fillText(b, W / 2, 258);
+  g.restore();
+}
+function numBox(i) { g.save(); g.fillStyle = '#fff'; g.fillRect(0, 0, 112, 112); g.fillStyle = '#111'; g.font = '800 76px Rubik'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i, 56, 60); g.restore(); }
+function notepad(lines, top = 380, bottom = 1120) {
+  g.save(); g.translate(W / 2, (top + bottom) / 2); g.rotate(-.018); const w = 800, h = bottom - top;
+  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 30; g.shadowOffsetY = 14; g.fillStyle = '#fdfdfb'; g.fillRect(-w / 2, -h / 2, w, h);
+  g.shadowColor = 'transparent';
+  // faint ruled texture and spiral holes along the top
+  g.strokeStyle = 'rgba(0,0,0,.05)'; g.lineWidth = 2; for (let y = -h / 2 + 120; y < h / 2 - 20; y += 66) { g.beginPath(); g.moveTo(-w / 2 + 30, y); g.lineTo(w / 2 - 30, y); g.stroke(); }
+  g.fillStyle = '#2d3e55'; for (let k = 0; k < 11; k++) { g.beginPath(); g.roundRect(-w / 2 + 40 + k * 68, -h / 2 + 30, 38, 26, 6); g.fill(); }
+  // text: centred lines, *word* in the accent colour
+  g.textBaseline = 'alphabetic'; const fs = 54, lh = 74, maxw = w - 130; let rows = [];
+  for (const ln of lines) { if (!ln) { rows.push(null); continue; }
+    const words = []; ln.split('*').forEach((p, k) => p.split(' ').forEach(t => { if (t) words.push([t, k % 2 === 1]); }));
+    g.font = `${fs}px ${HAND}`; let row = [], x = 0; const sp = g.measureText(' ').width;
+    for (const [t, a] of words) { const ww = g.measureText(t).width; if (row.length && x + ww > maxw) { rows.push(row); row = []; x = 0; } row.push([t, a, ww]); x += ww + sp; }
+    rows.push(row); }
+  const total = rows.reduce((s, r) => s + (r ? lh : lh * .45), 0); let y = -h / 2 + 150;
+  g.font = `${fs}px ${HAND}`; const sp = g.measureText(' ').width;
+  for (const r of rows) { if (!r) { y += lh * .45; continue; } const rw = r.reduce((s, q) => s + q[2], 0) + sp * (r.length - 1); let x = -rw / 2;
+    for (const [t, a, ww] of r) { g.fillStyle = a ? ACC : INK; g.fillText(t, x, y); x += ww + sp; } y += lh; }
+  g.restore();
+}
+// Kulmation mascot: the smiling orange play button on a yellow circle, with little arms and a wave
+function mascot(x, y, s = 1, wave = true) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; g.lineCap = 'round';
+  g.strokeStyle = '#1d1b22'; g.lineWidth = 9;
+  g.beginPath(); g.moveTo(-70, 20); g.lineTo(-120, wave ? -40 : 40); g.stroke(); g.beginPath(); g.moveTo(70, 20); g.lineTo(118, 60); g.stroke();
+  g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(0, 0, 92, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#ff7a3d'; g.beginPath(); g.moveTo(-34, -52); g.lineTo(-34, 52); g.lineTo(56, 0); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#1d1b22'; g.beginPath(); g.arc(-12, -12, 6, 0, 7); g.arc(12, -12, 6, 0, 7); g.fill();
+  g.lineWidth = 6; g.beginPath(); g.moveTo(-16, 10); g.quadraticCurveTo(0, 26, 16, 10); g.stroke();
+  if (wave) { g.strokeStyle = '#ffd34d'; g.lineWidth = 6; for (const [a, b, c2, d] of [[-150, -70, -165, -95], [-128, -88, -130, -118]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); } }
+  g.restore();
+}
+function person(i, S = 470, x = W - 400, y = H - 470) { g.drawImage(IMG[FACE[i]], x, y, S, S); }
+function footer(i) { g.save(); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '500 30px Rubik'; g.textAlign = 'center'; g.fillText(i < N - 1 ? '@kulmation  ·  swipe →' : '@kulmation', W / 2, H - 40); g.restore(); }
+
+const ITEMS = [
+  null,
+  ['ITR abhi tak', 'file nahi kiya?', ['FY 2025-26 ka *belated ITR* abhi bhi bhar sakte ho.', '', 'Last date: *31 Dec 2026.*', '', 'Late fee: *₹1,000* (income ₹5 lakh tak), warna *₹5,000.*']],
+  ['ITR mein', 'galti ho gayi?', ['*Revised return* bharo aur galti theek karo.', '', '31 Dec tak: *koi fee nahi.*', '1 Jan 2027 se: *fee lagegi.*']],
+  ['Refund atka hai?', '31 Dec se pehle bharo', ['31 Dec ke baad sirf *ITR-U* bachta hai.', '', 'ITR-U se *refund nahi milta,* upar se *kam se kam 25% extra tax.*']],
+  ['File karne se pehle', 'AIS check karo', ['incometax.gov.in pe *AIS / 26AS* kholo.', '', 'TDS aur income match karo.', '', 'Mismatch = *notice ka khatra.*']],
+  ['Business hai?', 'GSTR-9 mat bhoolo', ['Turnover *₹2 crore* se zyada?', 'Annual return *31 Dec 2026* tak.', '', 'Late fee: *₹50–₹200 har din* (turnover ke hisaab se).']],
+  ['Save karo,', 'dost ko bhejo', ['Us dost ko bhejo jo ITR bhool gaya.', '', 'Comment karo: *DONE* ya *PENDING*', '', '*Follow @kulmation*']],
+];
+function cover() {
+  const gr = g.createRadialGradient(W / 2, H * .55, 60, W / 2, H * .55, 760); gr.addColorStop(0, 'rgba(120,180,255,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  g.font = `64px ${HAND}`; g.fillStyle = '#ffd34d'; g.fillText('31 DEC SE PEHLE', W / 2, 150);
+  g.font = `250px ${HAND}`; g.lineWidth = 16; g.strokeStyle = '#0e2a52'; g.strokeText('5 KAAM', W / 2, 380); g.fillStyle = '#fff'; g.fillText('5 KAAM', W / 2, 380);
+  g.font = `64px ${HAND}`; g.fillStyle = '#ffd34d'; g.fillText('JO ZAROOR KARNE HAIN', W / 2, 470);
+  g.restore();
+  person(0, 860, (W - 860) / 2, H - 840);
+  mascot(170, 1060, .95, true); mascot(930, 700, .7, false);
+}
+window.slide = i => {
+  denim();
+  if (i === 0) cover();
+  else {
+    const [a, b, lines] = ITEMS[i]; numBox(i < N - 1 ? i : '✓'); title(a, b); notepad(lines);
+    person(i); mascot(150, 1190, .9, i % 2 === 1);
+    if (i === N - 1) { g.save(); g.font = '500 22px Rubik'; g.fillStyle = '#666'; g.textAlign = 'center'; g.fillText('Sirf jaankari ke liye. Apni details', 440, 1040); g.fillText('incometax.gov.in ya apne CA se check karo.', 440, 1070); g.restore(); }
+  }
+  footer(i);
+  return c.toDataURL('image/png');
+};
+Promise.all([...FACE.map(f => new Promise(r => { const im = new Image(); im.onload = r; im.src = `char/${f}.webp`; IMG[f] = im; })),
+  ...['500 40px Rubik', '800 40px Rubik', '40px Itim'].map(f => document.fonts.load(f, 'A₹'))]).then(() => { window.ready = true; });
+</script></body></html>

@@ -37,3 +37,8 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
 
 - Look: off-white paper with a warped grid, black condensed heading, one huge green condensed word, the portfolio character rising from the bottom (after a second reference carousel the user shared).
 - Font: Anton (SIL Open Font License), `carousels/fonts/anton-latin.woff2`.
+
+## 31dec-note.html: same cross-checked facts, notepad look
+
+- Look: blue denim background, numbered white box, two-line title with the second line on an orange bar, the point on a spiral notepad page, the portfolio character on the right and the Kulmation play-button mascot on the left (after a third reference carousel the user shared).
+- Font: Itim (SIL Open Font License), `carousels/fonts/itim.ttf`; Rubik covers the rupee sign.
