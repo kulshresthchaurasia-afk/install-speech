@@ -27,3 +27,4 @@
 2026-12-25 08:18 [dosti-vo+schedule-check] none logged — VO added, schedule checked, reel uploaded to Uplika (not scheduled); no user corrections; local server restart was routine
 2026-12-25 18:32 [dosti-schedule] none logged — dosti reel scheduled IG+FB 26 Dec 19:41 IST, YT 27 Dec 13:37 IST after user OK; YT call lost to a worker restart, checked the list (not created) and re-sent once
 2026-12-25 19:22 [social-analysis] none logged — 12-day Uplika insights pulled (IG 31, YT 26, FB sample); hit Uplika 60/min rate limit once, waited and retried, routine
+2026-12-25 20:15 [31dec-carousel] none logged — 7-slide carousel built from the reel pencil kit, facts web-checked, sources saved; render-script path bug was mine and fixed in the next commit
