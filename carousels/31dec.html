@@ -1,0 +1,117 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Kalam;font-weight:700;src:url(../dosti/fonts/kalam-700.woff2)}
+@font-face{font-family:Kalam;font-weight:400;src:url(../dosti/fonts/kalam-400.woff2)}
+@font-face{font-family:Bangers;src:url(../dosti/fonts/bangers.woff2)}
+@font-face{font-family:Osw;font-weight:700;src:url(../dosti/fonts/oswald-latin-700-normal.woff2)}
+html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1350"></canvas>
+<script src="_kit.js"></script>
+<script>
+/* "31 Dec se pehle ye 5 kaam kar lo": a 7-slide 4:5 Instagram carousel in the Kulmation colored-pencil look.
+   Facts (FY 2025-26 / AY 2026-27), checked 25 Dec 2026 against tax-guide sites; see carousels/SOURCES.md.
+   window.slide(i) draws slide i (0-6) and returns a PNG data URL. */
+const N = 7, RED = '#d23b33', YEL = '#f7d34a', BLUE = '#3f7cc0', GRN = '#4f9a52';
+function torn(w, h, seed) { const r = rng(seed), pts = []; for (let i = 0; i <= 10; i++) pts.push([-w / 2 + w * i / 10, -h / 2 + (r() - .5) * 6]); for (let i = 0; i <= 5; i++) pts.push([w / 2 + (i % 2 ? 9 : -3), -h / 2 + h * i / 5]); for (let i = 10; i >= 0; i--) pts.push([-w / 2 + w * i / 10, h / 2 + (r() - .5) * 6]); for (let i = 5; i >= 0; i--) pts.push([-w / 2 + (i % 2 ? -9 : 3), -h / 2 + h * i / 5]); return POLY(pts); }
+function post() {
+  g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = .5; g.drawImage(STROKES, -30, -40); g.restore();
+  g.save(); g.globalAlpha = .6; g.drawImage(TOOTH, -50, -20); g.restore();
+  const vg = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .8); vg.addColorStop(0, 'rgba(60,40,20,0)'); vg.addColorStop(1, 'rgba(60,40,20,0.2)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+}
+function strip(txt, cx, cy, fs, col = YEL, rot = -.02, ink = '#2a2121', seed = 77) {
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.font = `${fs}px Bangers, sans-serif`;
+  const w = g.measureText(txt).width + 70; sk(g, torn(w, fs * 1.35, seed), col, { lw: 0, shade: false, ta: .35 });
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 4); g.restore();
+}
+function lines(arr, x0, y0, fs, lh, col = INK, align = 'left', weight = 700) {
+  g.save(); g.font = `${weight} ${fs}px Kalam, sans-serif`; g.textAlign = align; g.textBaseline = 'middle';
+  arr.forEach((l, i) => { let x = x0; const parts = l.split('*'); if (parts.length === 1) { g.fillStyle = col; g.fillText(l, x, y0 + i * lh); return; }
+    const tw = parts.reduce((s, p) => s + g.measureText(p).width, 0); if (align === 'center') x = x0 - tw / 2; g.textAlign = 'left';
+    parts.forEach((p, k) => { g.fillStyle = k % 2 ? RED : col; g.fillText(p, x, y0 + i * lh); x += g.measureText(p).width; }); g.textAlign = align; });
+  g.restore();
+}
+function stamp(txt, cx, cy, fs, col = RED, rot = -.05) {
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.font = `${fs}px Bangers, sans-serif`; const w = g.measureText(txt).width + 60, h = fs * 1.5;
+  sk(g, RR(-w / 2, -h / 2, w, h, 16), '#fff6e6', { lw: 0, shade: false, ta: .2 });
+  g.strokeStyle = col; g.lineWidth = 6; g.globalAlpha = .9; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, 16); g.stroke(); g.lineWidth = 2.5; g.beginPath(); g.roundRect(-w / 2 + 9, -h / 2 + 9, w - 18, h - 18, 10); g.stroke();
+  g.globalAlpha = 1; g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 4); g.restore();
+}
+function badge(n, cx, cy) { sk(g, E(cx, cy, 70, 70), RED, { lw: 5, sa: .35 }); g.save(); g.font = '96px Bangers, sans-serif'; g.fillStyle = '#fffaf0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 0 + cx, cy + 5); g.restore(); }
+function footer(i) {
+  g.save(); g.font = '700 30px Kalam, sans-serif'; g.fillStyle = 'rgba(58,46,43,0.75)'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('@kulmation', 50, H - 52);
+  g.textAlign = 'right'; g.fillText(`${i + 1}/${N}`, W - 50, H - 52); g.restore();
+  for (let k = 0; k < N; k++) sk(g, E(W / 2 - (N - 1) * 14 + k * 28, H - 52, k === i ? 9 : 6, k === i ? 9 : 6), k === i ? RED : '#bfae98', { lw: 0, shade: false, tex: false });
+  if (i < N - 1) { g.save(); g.font = '40px Bangers, sans-serif'; g.fillStyle = RED; g.textAlign = 'right'; g.fillText('SWIPE ➜', W - 50, H - 110); g.restore(); }
+}
+/* ---------- icons ---------- */
+function calendar(cx, cy, s = 1, rot = .06) {
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(s, s);
+  sk(g, RR(-150, -150, 300, 300, 22), '#fffaf0', { lw: 6, sa: .3 }); sk(g, RR(-150, -150, 300, 84, { upperLeft: 22, upperRight: 22, lowerLeft: 0, lowerRight: 0 }), RED, { lw: 6, sa: .35 });
+  for (const rx of [-80, 80]) sk(g, RR(rx - 12, -178, 24, 58, 12), '#7a6a5e', { lw: 4, shade: false });
+  g.font = '54px Bangers, sans-serif'; g.fillStyle = '#fffaf0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DECEMBER', 0, -106);
+  g.font = '170px Bangers, sans-serif'; g.fillStyle = '#2a2121'; g.fillText('31', 0, 46); g.restore();
+}
+function clock(cx, cy, s = 1) {
+  g.save(); g.translate(cx, cy); g.scale(s, s);
+  for (const sx of [-1, 1]) sk(g, E(sx * 62, -78, 34, 26, sx * .5), '#f2c84b', { lw: 5, sa: .4 });
+  line(g, [[-50, 80], [-70, 108]], 9); line(g, [[50, 80], [70, 108]], 9);
+  sk(g, E(0, 0, 100, 100), RED, { lw: 6, sa: .4 }); sk(g, E(0, 0, 78, 78), '#fffaf0', { lw: 4, shade: false, ta: .2 });
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; line(g, [[Math.cos(a) * 62, Math.sin(a) * 62], [Math.cos(a) * 70, Math.sin(a) * 70]], 4); }
+  line(g, [[0, 0], [0, -52]], 7); line(g, [[0, 0], [40, 14]], 6); sk(g, E(0, 0, 9, 9), INK, { lw: 0, shade: false, tex: false }); g.restore();
+}
+function doc(cx, cy, s, label, col = '#fffaf0', rot = -.05) {
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(s, s);
+  const p = POLY([[-110, -145], [60, -145], [110, -95], [110, 145], [-110, 145]]); sk(g, p, col, { lw: 6, sa: .3 }); sk(g, POLY([[60, -145], [60, -95], [110, -95]]), '#e5d8c3', { lw: 4, shade: false });
+  g.font = '62px Bangers, sans-serif'; g.fillStyle = BLUE; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, -10, -80);
+  for (let k = 0; k < 5; k++) line(g, [[-80, -20 + k * 34], [k === 4 ? 10 : 80, -20 + k * 34]], 5, '#9a8a7c', .8);
+  g.restore();
+}
+function coin(cx, cy, r) { sk(g, E(cx, cy, r, r), '#f2c84b', { lw: 5, sa: .45 }); sk(g, E(cx, cy, r * .76, r * .76), '#f6d66a', { lw: 3, shade: false }); g.save(); g.font = `700 ${r * 1.1}px Kalam, sans-serif`; g.fillStyle = '#8a5a12'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('₹', cx, cy + r * .08); g.restore(); }
+function pencil(cx, cy, s, rot) {
+  g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(s, s);
+  sk(g, RR(-150, -22, 230, 44, 6), '#f2c84b', { lw: 5, sa: .4 }); sk(g, RR(-196, -22, 50, 44, 10), '#e8869a', { lw: 5, shade: false }); sk(g, RR(-152, -24, 18, 48, 3), '#b9b2a8', { lw: 4, shade: false });
+  sk(g, POLY([[80, -22], [140, 0], [80, 22]]), '#f0d2a8', { lw: 5, shade: false }); sk(g, POLY([[122, -7], [140, 0], [122, 7]]), INK, { lw: 0, shade: false, tex: false }); g.restore();
+}
+function magnifier(cx, cy, s) {
+  g.save(); g.translate(cx, cy); g.scale(s, s); line(g, [[60, 60], [150, 150]], 30, '#6a4a32', .95);
+  sk(g, E(0, 0, 95, 95), '#cfe6f5', { lw: 9, sa: .25, ta: .2 }); g.globalAlpha = .7; line(g, [[-50, -30], [-20, -62]], 9, '#ffffff', .9); g.restore();
+}
+function shop(cx, cy, s) {
+  g.save(); g.translate(cx, cy); g.scale(s, s);
+  sk(g, RR(-150, -40, 300, 190, 8), '#fffaf0', { lw: 6, sa: .3 });
+  for (let k = 0; k < 6; k++) sk(g, POLY([[-160 + k * 53.3, -110], [-160 + (k + 1) * 53.3, -110], [-160 + (k + 1) * 53.3, -40], [-160 + k * 53.3, -40]]), k % 2 ? '#fffaf0' : RED, { lw: 4, shade: false });
+  sk(g, RR(-40, 40, 80, 110, 4), '#8a5a3a', { lw: 5, shade: false }); sk(g, RR(-130, 10, 70, 60, 4), '#cfe6f5', { lw: 4, shade: false }); sk(g, RR(60, 10, 70, 60, 4), '#cfe6f5', { lw: 4, shade: false });
+  g.font = '44px Bangers, sans-serif'; g.fillStyle = INK; g.textAlign = 'center'; g.fillText('GST', 0, -130); g.restore();
+}
+/* ---------- slides ---------- */
+function base(bg = '#f4e9d3') { g.setTransform(1, 0, 0, 1, 0, 0); SKN = 0; g.fillStyle = bg; g.fillRect(0, 0, W, H); g.drawImage(PAPER, 0, 0); }
+function itemSlide(i, n, title, body, stampTxt, icon, tint) {
+  base(); sk(g, RR(40, 40, W - 80, H - 170, 30), tint, { lw: 0, shade: false, ta: .35, alpha: .5 });
+  badge(n, 140, 150); g.save(); g.font = '70px Bangers, sans-serif'; g.fillStyle = '#2a2121'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  title.forEach((t, k) => g.fillText(t, 240, 125 + k * 76)); g.restore();
+  icon(); lines(body, 90, 760, 50, 70); stamp(stampTxt, W / 2, 1110, 66); footer(i);
+}
+const SLIDES = [
+  i => { base('#f1e2c8'); strip('31 DEC SE PEHLE', W / 2, 150, 104, YEL, -.03);
+    g.save(); g.font = '92px Bangers, sans-serif'; g.fillStyle = '#2a2121'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('YE 5 KAAM KAR LO!', W / 2, 290); g.restore();
+    calendar(380, 640, 1.15, -.06); clock(790, 720, 1.05); coin(150, 800, 52); coin(905, 470, 40);
+    lines(['Warna late fee, refund ka nuksaan', 'aur extra tax… sab tumhari jeb se 💸'], W / 2, 1010, 50, 70, INK, 'center');
+    stamp('SAVE KARO 🔖', W / 2, 1165, 58, BLUE, .03); footer(i); },
+  i => itemSlide(i, '1', ['ITR ABHI TAK', 'FILE NAHI KIYA?'], ['FY 2025-26 ka *belated ITR*', 'abhi bhi bhar sakte ho.', 'Last date: *31 December 2026*'],
+    'LATE FEE: ₹1,000 / ₹5,000', () => { doc(330, 480, 1.05, 'ITR'); calendar(770, 470, .78, .1); }, '#f6d9c9'),
+  i => itemSlide(i, '2', ['ITR MEIN', 'GALTI HO GAYI?'], ['*Revised return* bharo.', '31 Dec tak: koi fee nahi.', '1 Jan 2027 se: *fee lagegi*'],
+    '31 DEC TAK FREE ✅', () => { doc(400, 480, 1.05, 'ITR', '#fffaf0', .04); pencil(700, 470, 1.25, -.7); }, '#dcebd6'),
+  i => itemSlide(i, '3', ['REFUND', 'ATKA HAI?'], ['31 Dec ke baad sirf *ITR-U* bachta hai,', 'aur ITR-U se *refund nahi milta.*', 'Upar se 25%+ extra tax!'],
+    'REFUND = ZERO ❌', () => { coin(330, 450, 120); coin(520, 540, 90); coin(720, 430, 105); line(g, [[230, 330], [830, 620]], 16, RED, .85); }, '#f6d9c9'),
+  i => itemSlide(i, '4', ['FILE KARNE SE PEHLE', 'AIS CHECK KARO'], ['incometax.gov.in pe *AIS / 26AS*', 'kholo: TDS aur income match karo.', 'Mismatch = notice ka khatra'],
+    'PEHLE CHECK, PHIR FILE', () => { doc(420, 480, 1.05, 'AIS', '#fffaf0', -.06); magnifier(690, 450, 1.1); }, '#d9e6f2'),
+  i => itemSlide(i, '5', ['BUSINESS HAI?', 'GST WALE DHYAN DO'], ['Turnover *₹2 crore* se zyada?', '*GSTR-9* annual return', 'bharo 31 Dec 2026 tak.'],
+    'LATE FEE: ₹200 / DIN', () => { shop(540, 470, 1.2); }, '#f3e6b8'),
+  i => { base('#f1e2c8'); strip('KAAM KA LAGA?', W / 2, 160, 100, YEL, -.02);
+    lines(['🔖 *SAVE* karo, 31 Dec se pehle kaam aayega', '📤 Us dost ko *bhejo* jo ITR bhool gaya', '💬 Comment karo: *DONE* ya *PENDING*'], W / 2, 350, 50, 105, INK, 'center');
+    calendar(300, 800, .75, -.08); clock(780, 810, .8);
+    g.save(); g.translate(W / 2, 1040); sk(g, RR(-300, -60, 600, 120, 60), '#e8434a', { lw: 5, shade: false, ta: .25 }); g.font = '64px Bangers, sans-serif'; g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+ FOLLOW KULMATION', 0, 4); g.restore();
+    lines(['Sirf jaankari ke liye. Apni details incometax.gov.in', 'ya apne CA se zaroor check karo.'], W / 2, 1160, 30, 42, 'rgba(58,46,43,0.8)', 'center', 400); footer(i); },
+];
+window.slide = i => { SLIDES[i](i); post(); return c.toDataURL('image/png'); };
+Promise.all(['700 50px Kalam', '400 50px Kalam', '50px Bangers', '700 50px Osw'].map(f => document.fonts.load(f))).then(() => { makePaper(); makeTex(); window.ready = true; });
+</script></body></html>
