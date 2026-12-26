@@ -34,3 +34,4 @@
 2026-12-25 20:40 [carousel-note] none logged; carousel redone in the notepad layout the user picked (direction, not a correction); no workarounds
 2026-12-25 20:52 [schedule carousel + calendar] none logged; carousel scheduled post_c54b118cdad155b9 after explicit OK; calendar written; no corrections or workarounds
 2026-12-25 20:54 [daily carousel task] none logged; user chose auto-posting at 08:30 IST (decision, not a correction); trigger trig_014oLWfAtHePFMqNoizcXyNW; 26 Dec carousel moved to 08:30
+2026-12-26 00:45 [daily carousel run 26 Dec] skipped: 08:30 IST slot already holds post_c54b118cdad155b9 (31 Dec carousel); none logged
