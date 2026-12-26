@@ -42,3 +42,11 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
 
 - Look: blue denim background, numbered white box, two-line title with the second line on an orange bar, the point on a spiral notepad page, the portfolio character on the right and the Kulmation play-button mascot on the left (after a third reference carousel the user shared).
 - Font: Itim (SIL Open Font License), `carousels/fonts/itim.ttf`; Rubik covers the rupee sign.
+
+## Brand explainer samples (26 Dec 2026), new design kit brandkit.js (skins: poster, shelf, receipt)
+- Amul (amul.html): founding 1946, Kaira union, Tribhuvandas Patel, Dr Kurien: amul.com About Us + Wikipedia (Amul, Verghese Kurien).
+  GCMMF FY26 Rs 73,450 cr (+11.4%), brand > Rs 1 lakh cr incl. 18 unions, ~36 lakh farmers: Social Samosa + afaqs + bestmediainfo (Apr 2026, from GCMMF's results).
+- DMart (dmart.html): EDLC/EDLP: Avenue Supermarts Directors' Report FY26 (official). Owns most stores, pays suppliers in days: Kotak Neo + INDmoney.
+  500 stores at 31 Mar 2026, 85 added, FY26 revenue Rs 66,968 cr: Angel One + ScanX (from company Q4 update). Rs 95 example is illustrative, labelled "maan lo".
+- Zomato (zomato.html): platform fee Rs 14.9 from 20 Mar 2026: Entrackr + YourStory. Commission 15-30%: industry estimates only (StartupTalky, Menuviel), labelled as estimate; Rs 200 split is an example.
+  Ads income: Inc42. No official Zomato rate card exists publicly, so the slide says "har restaurant ka alag".
