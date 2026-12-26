@@ -45,3 +45,4 @@
 2026-12-26 17:21 [brand explainer carousel kit + 3 samples] none new; user asked for character on every post + brand colours, a new standing rule for the daily carousel task (to be written into its prompt once approved)
 2026-12-26 17:24 [Amul carousel v2 upgrade] none logged; user asked 'make' after the improvement list, no correction
 2026-12-26 17:37 [Amul carousel v3 realistic elements] none logged; correction 'add elements realistic' is a one-off style ask for this post, not a skill rule
+2026-12-26 17:51 [Amul v4 AI realistic images] none logged; paid generators out of credits, local SDXL-Turbo worked (HF_HUB_DISABLE_XET=1 needed: cas-server.xethub.hf.co blocked) - recorded in SOURCES.md, project-specific

@@ -51,3 +51,4 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
 - Zomato (zomato.html): platform fee Rs 14.9 from 20 Mar 2026: Entrackr + YourStory. Commission 15-30%: industry estimates only (StartupTalky, Menuviel), labelled as estimate; Rs 200 split is an example.
   Ads income: Inc42. No official Zomato rate card exists publicly, so the slide says "har restaurant ka alag".
 - Amul v3 (amul-v3.html) photos, Wikimedia Commons: "Gir cow.jpg" by Jayan.thanal, CC BY-SA 4.0; "Amul Plant at Anand.jpg" by Notnarayan, CC BY-SA 3.0. Credited on slide 7. Milk cans and glass are 3D renders (props/props.html).
+- Amul v4 (amul-v4.html): AI images (village, strike, collect) made locally with stabilityai/sdxl-turbo on CPU (props/gen_ai.py, 4 steps, 768px; run with HF_HUB_DISABLE_XET=1). Each is captioned "AI image" on the slide so it is never read as a real 1946 photo. Real photo: Amul Plant at Anand by Notnarayan, CC BY-SA 3.0.
