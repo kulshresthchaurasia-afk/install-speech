@@ -39,3 +39,4 @@
 2026-12-26 15:03 [user] session-start scan: files=3 parsed=3 principles=3
 2026-12-26 15:03 [newyear drone -> 2027 prediction] none logged; user redirected the theme (creative choice, not a skill rule)
 2026-12-26 15:07 [drone reel -> interactive game-app style] none logged; style change requested by user, read 'intractive' as a game/app UI look (stated in reply)
+2026-12-26 15:35 [drone 2027 reel -> 3D rebuild] logged 0004 ambiguous-style-word-ask-first (user said 'Very bad' after a guessed 'interactive' look)
