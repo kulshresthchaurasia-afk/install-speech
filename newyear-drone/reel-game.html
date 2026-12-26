@@ -1,0 +1,222 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:B2;font-weight:600;src:url(fonts/baloo2-600.woff2) format('woff2')}
+@font-face{font-family:B2;font-weight:800;src:url(fonts/baloo2-800.woff2) format('woff2')}
+html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+/* "Drone PAGAL HAI! 2027 Predictor", interactive game-app look (reel-game.html); same cast as reel.html. A pause game in the same format as the user's drone/varmala reel.
+   8 s loop at 30 fps. The drone swings a golden 2027 crown over the family on a rooftop party; once a second
+   (frames 14-16 of each second) a bright reveal shows who got the crown and their funny 2027. One of 8 is the jackpot.
+   window.frame(n) draws frame n (0-239) and returns a PNG data URL. */
+'use strict';
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 1080, H = 1920, FPS = 30, N = 240;
+const INK = '#2a1430', F = 'B2, sans-serif';
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+// ---------- the family (same cast as the varmala reel) ----------
+const SKIN = '#c98a5e', SKIN2 = '#a8693f', SKIN3 = '#e0a77a';
+const CAST = {
+  papa:   { x: 210, y: 1040, r: 80, skin: SKIN, hair: 'turban', hc: '#e0457b', shirt: '#7a3fc4', mous: true },
+  phupha: { x: 430, y: 1030, r: 80, skin: SKIN2, hair: 'bald', shirt: '#3f7a5a', mous: true, grump: true },
+  mummy:  { x: 650, y: 1045, r: 76, skin: SKIN3, hair: 'bun', shirt: '#d8324a', bindi: true },
+  camera: { x: 870, y: 1035, r: 78, skin: SKIN, hair: 'cap', hc: '#2d6fd6', shirt: '#26283a', cam: true },
+  dadi:   { x: 250, y: 1250, r: 72, skin: SKIN3, hair: 'white', shirt: '#b39ddb', glasses: true },
+  chintu: { x: 470, y: 1275, r: 62, skin: SKIN, hair: 'kid', shirt: '#f06292' },
+  tommy:  { x: 680, y: 1280, r: 66, dog: true },
+  cake:   { x: 880, y: 1300, cake: true },
+};
+// reveal order: [who, title, title highlight, bubble line 1, bubble line 2, jackpot?]
+const REVEALS = [
+  ['tommy',  'FOODIE', 'SAAL!',   'Bhow! Har din PARTY,', 'har din BIRYANI!', false],
+  ['papa',   'GYM', 'SAAL!',      'Gym join karoge...', 'aur 3 din jaoge!', false],
+  ['camera', 'VIRAL', 'SAAL!',    'Ek reel chalegi...', 'aur tum FAMOUS!', false],
+  ['dadi',   'SHAADI', 'SAAL!',   'Beta, is saal toh', 'rishta PAKKA!', false],
+  ['chintu', 'TRAVEL', 'SAAL!',   'Goa plan banega...', 'aur is baar JAOGE!', false],
+  ['cake',   'JACKPOT', 'SAAL!',  'Paisa, pyaar, success...', 'sab DOUBLE!', true],
+  ['phupha', 'GUSSA', 'SAAL!',    'Phupha ki tarah', 'sab pe NARAZ!', false],
+  ['mummy',  'SALARY', 'SAAL!',   'Salary badhegi...', 'aur MUMMY le jaayegi!', false],
+];
+
+function circle(x, y, r, fill, lw = 6) { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } }
+function ell(x, y, rx, ry, fill, lw = 6, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } }
+function path(fn, fill, lw = 6) { g.beginPath(); fn(); if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } }
+
+function eyes(x, y, r, happy, look) {
+  const dx = r * .36, er = r * .27;
+  if (happy) { g.lineWidth = 7; g.strokeStyle = INK; g.lineCap = 'round';
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * dx, y + 6, er * .8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } return; }
+  for (const s of [-1, 1]) { circle(x + s * dx, y, er, '#fff', 5); circle(x + s * dx + look[0] * er * .45, y + look[1] * er * .45, er * .45, INK, 0); circle(x + s * dx + look[0] * er * .45 - 3, y + look[1] * er * .45 - 4, er * .14, '#fff', 0); }
+}
+function mouth(x, y, r, mood) {
+  g.lineCap = 'round'; g.lineWidth = 6; g.strokeStyle = INK;
+  if (mood === 'happy') path(() => { g.moveTo(x - r * .34, y); g.quadraticCurveTo(x, y + r * .55, x + r * .34, y); g.closePath(); }, '#8a1f3a', 5);
+  else if (mood === 'grump') { g.beginPath(); g.moveTo(x - r * .25, y + 8); g.quadraticCurveTo(x, y - 8, x + r * .25, y + 8); g.stroke(); }
+  else { g.beginPath(); g.moveTo(x - r * .18, y + 4); g.quadraticCurveTo(x, y - 4, x + r * .18, y + 4); g.stroke(); }
+}
+function person(p, o) {
+  const { x, y, r } = p, happy = o.happy, look = o.look || [0, -1];
+  if (p.dog) return dog(p, o);
+  if (p.cake) return cake(p, o);
+  // body down to the railing
+  path(() => { g.moveTo(x - r * 1.25, 1460); g.quadraticCurveTo(x - r * 1.3, y + r * 1.1, x - r * .5, y + r * .95); g.lineTo(x + r * .5, y + r * .95); g.quadraticCurveTo(x + r * 1.3, y + r * 1.1, x + r * 1.25, 1460); g.closePath(); }, p.shirt);
+  if (p.cam) { g.save(); g.fillStyle = '#15161f'; g.fillRect(x - 42, y + r * 1.25, 84, 62); g.restore(); circle(x + 4, y + r * 1.25 + 31, 24, '#3b7bff', 5); circle(x - 2, y + r * 1.25 + 24, 7, '#cfe0ff', 0); }
+  // arms up when celebrating
+  if (happy) { g.lineCap = 'round'; for (const s of [-1, 1]) { g.lineWidth = 26; g.strokeStyle = INK; g.beginPath(); g.moveTo(x + s * r * .95, y + r * 1.3); g.lineTo(x + s * r * 1.45, y - r * .3); g.stroke(); g.lineWidth = 16; g.strokeStyle = p.shirt; g.stroke(); circle(x + s * r * 1.45, y - r * .42, 17, p.skin, 5); } }
+  // neck + head
+  g.fillStyle = p.skin; g.fillRect(x - r * .25, y + r * .6, r * .5, r * .45);
+  if (p.hair === 'bun') { circle(x, y - r * .95, r * .38, '#241618', 5); }
+  if (p.hair === 'white') ell(x, y - r * .1, r * 1.08, r * 1.05, '#ece8f2', 6);
+  circle(x, y, r, p.skin);
+  // hair / headwear
+  if (p.hair === 'turban') { path(() => { g.moveTo(x - r * 1.02, y - r * .2); g.quadraticCurveTo(x - r * 1.05, y - r * 1.25, x, y - r * 1.25); g.quadraticCurveTo(x + r * 1.05, y - r * 1.25, x + r * 1.02, y - r * .2); g.quadraticCurveTo(x, y - r * .55, x - r * 1.02, y - r * .2); }, p.hc); circle(x, y - r * .72, r * .14, '#ffc93c', 4); }
+  if (p.hair === 'cap') { path(() => { g.moveTo(x - r * .98, y - r * .25); g.arc(x, y - r * .25, r * .98, Math.PI, 0); g.closePath(); }, p.hc); path(() => { g.moveTo(x - r * .1, y - r * .3); g.lineTo(x + r * 1.3, y - r * .22); g.lineTo(x + r * .9, y - r * .42); g.closePath(); }, p.hc, 5); }
+  if (p.hair === 'bald') { for (const s of [-1, 1]) ell(x + s * r * .88, y - r * .2, r * .2, r * .32, '#8d8d8d', 5); }
+  if (p.hair === 'bun') { path(() => { g.moveTo(x - r * .98, y); g.quadraticCurveTo(x - r, y - r * 1.05, x, y - r * 1.02); g.quadraticCurveTo(x + r, y - r * 1.05, x + r * .98, y); g.quadraticCurveTo(x + r * .5, y - r * .55, x, y - r * .6); g.quadraticCurveTo(x - r * .5, y - r * .55, x - r * .98, y); }, '#241618', 5); }
+  if (p.hair === 'kid') { path(() => { g.moveTo(x - r * .98, y - r * .1); g.quadraticCurveTo(x - r, y - r * 1.05, x, y - r * 1.02); g.quadraticCurveTo(x + r, y - r * 1.05, x + r * .98, y - r * .1); g.quadraticCurveTo(x, y - r * .6, x - r * .98, y - r * .1); }, '#241618', 5); circle(x - r * 1.05, y - r * .55, r * .32, '#241618', 5); circle(x + r * 1.05, y - r * .55, r * .32, '#241618', 5); }
+  if (p.hair === 'white') { path(() => { g.moveTo(x - r * .95, y - r * .1); g.quadraticCurveTo(x, y - r * 1.4, x + r * .95, y - r * .1); g.quadraticCurveTo(x, y - r * .62, x - r * .95, y - r * .1); }, '#ece8f2', 5); }
+  if (p.bindi) circle(x, y - r * .4, 6, '#d8102e', 0);
+  eyes(x, y - r * .05, r, happy, look);
+  if (p.glasses) { g.lineWidth = 5; g.strokeStyle = '#5a3a1a'; for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * r * .36, y - r * .05, r * .33, 0, 7); g.stroke(); } }
+  if (p.mous) path(() => { g.moveTo(x, y + r * .33); g.quadraticCurveTo(x - r * .3, y + r * .22, x - r * .5, y + r * .45); g.quadraticCurveTo(x - r * .2, y + r * .4, x, y + r * .42); g.quadraticCurveTo(x + r * .2, y + r * .4, x + r * .5, y + r * .45); g.quadraticCurveTo(x + r * .3, y + r * .22, x, y + r * .33); }, '#241618', 3);
+  mouth(x, y + r * .58, r, happy ? 'happy' : p.grump ? 'grump' : 'worry');
+  if (o.crown) crown(x, y - r * (p.hair === 'turban' ? 1.35 : 1.15), r * 1.25);
+}
+function dog(p, o) {
+  const { x, y, r } = p;
+  path(() => { g.moveTo(x - r * 1.1, 1460); g.quadraticCurveTo(x - r * 1.1, y + r * .9, x, y + r * .8); g.quadraticCurveTo(x + r * 1.1, y + r * .9, x + r * 1.1, 1460); g.closePath(); }, '#c48a4a');
+  ell(x - r * .95, y - r * .05, r * .32, r * .62, '#7a4a22', 6, .35); ell(x + r * .95, y - r * .05, r * .32, r * .62, '#7a4a22', 6, -.35);
+  circle(x, y, r, '#c48a4a');
+  ell(x, y + r * .42, r * .55, r * .4, '#f2d1a6', 5);
+  eyes(x, y - r * .15, r, o.happy, o.look || [0, -1]);
+  ell(x, y + r * .25, r * .18, r * .12, INK, 0);
+  if (o.happy) path(() => { g.moveTo(x - 12, y + r * .55); g.quadraticCurveTo(x, y + r * 1.05, x + 14, y + r * .55); }, '#ff7aa0', 4);
+  if (o.crown) crown(x, y - r * 1.15, r * 1.25);
+}
+function cake(p, o) {
+  const { x, y } = p;
+  g.fillStyle = '#f4e7ff'; g.beginPath(); g.ellipse(x, 1440, 150, 26, 0, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke();
+  path(() => g.roundRect(x - 120, 1300, 240, 140, 18), '#ff8fb1');
+  path(() => g.roundRect(x - 80, 1210, 160, 95, 16), '#ffd54d');
+  g.fillStyle = '#fff'; for (let k = -100; k <= 100; k += 40) { g.beginPath(); g.arc(x + k, 1302, 20, 0, Math.PI); g.fill(); }
+  g.font = `800 54px ${F}`; g.textAlign = 'center'; g.fillStyle = INK; g.fillText('2027', x, 1395);
+  for (const k of [-40, 0, 40]) { g.fillStyle = '#7ad3ff'; g.fillRect(x + k - 6, 1170, 12, 42); ell(x + k, 1158, 8, 14, '#ffb300', 0); }
+  if (o.crown) crown(x, 1120, 110);
+}
+// golden 2027 crown
+function crown(x, y, w) {
+  const h = w * .55;
+  path(() => { g.moveTo(x - w / 2, y + h / 2); g.lineTo(x - w / 2, y - h * .25); g.lineTo(x - w * .25, y + h * .05); g.lineTo(x, y - h / 2); g.lineTo(x + w * .25, y + h * .05); g.lineTo(x + w / 2, y - h * .25); g.lineTo(x + w / 2, y + h / 2); g.closePath(); }, '#ffc93c', 5);
+  for (const k of [-.5, 0, .5]) circle(x + k * w, y - h * (k === 0 ? .5 : .25), w * .06, '#ff4f7b', 4);
+  g.font = `800 ${w * .24}px ${F}`; g.textAlign = 'center'; g.fillStyle = INK; g.fillText('2027', x, y + h * .4);
+}
+function drone(x, y, tilt, t) {
+  g.save(); g.translate(x, y); g.rotate(tilt); g.scale(1.45, 1.45);
+  g.lineWidth = 8; g.strokeStyle = '#7b7f8c'; g.beginPath(); g.moveTo(-90, -14); g.lineTo(90, -14); g.stroke();
+  for (const s of [-1, 1]) { g.fillStyle = 'rgba(230,236,255,.85)'; const sp = .4 + .6 * Math.abs(Math.sin(t * 40 + s)); g.beginPath(); g.ellipse(s * 95, -28, 70 * sp, 7, 0, 0, 7); g.fill(); g.fillStyle = '#555'; g.fillRect(s * 95 - 5, -30, 10, 18); }
+  path(() => g.roundRect(-58, -30, 116, 54, 22), '#fff');
+  path(() => g.roundRect(-58, -30, 116, 22, [22, 22, 0, 0]), '#ff6b8b', 0);
+  g.lineWidth = 6; g.strokeStyle = INK; g.beginPath(); g.roundRect(-58, -30, 116, 54, 22); g.stroke();
+  circle(0, 4, 15, '#3bd1c3', 5); circle(-4, 0, 4, '#fff', 0);
+  g.restore();
+}
+
+
+// ---------- interactive game-app look ----------
+const ORDER = REVEALS.map(r => r[0]);
+const NAMES = { tommy: 'TOMMY', papa: 'PAPA', camera: 'CAMERAWALA', dadi: 'DADI', chintu: 'CHINTU', cake: 'CAKE', phupha: 'PHUPHA', mummy: 'MUMMY' };
+const COLS = ['#ff6b8b', '#ffc93c', '#3bd1c3', '#9b7bff', '#ff9f43', '#4dabf7', '#69db7c', '#f783ac'];
+const CW = 230, CH = 290, GX = 20, X0 = 50, Y0 = 710, GY = 26;
+const cardXY = i => [X0 + (i % 4) * (CW + GX), Y0 + Math.floor(i / 4) * (CH + GY)];
+function charIn(name, cx, cy, s, o) { const p = CAST[name], ry = p.cake ? 1290 : p.y; g.save(); g.translate(cx, cy); g.scale(s, s); g.translate(-p.x, -ry); person(p, o); g.restore(); }
+function txt(t, x, y, size, fill, stroke, w = 600, align = 'center') { g.save(); g.font = `${w === 800 ? 800 : 600} ${size}px ${F}`; g.textAlign = align; g.lineJoin = 'round'; if (stroke) { g.lineWidth = size < 50 ? size * .12 : size * .18; g.strokeStyle = stroke; g.strokeText(t, x, y); } g.fillStyle = fill; g.fillText(t, x, y); g.restore(); }
+function star(x, y, r, on) { path(() => { for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; k ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }, on ? '#ffc93c' : '#d9d2ea', 6); }
+// timing: frames 14-16 of second k reveal REVEALS[k]; the selector lands on it, hopping every 3 frames before
+function timing(n) { const k = Math.floor((n + 13) / 30), left = 30 * k + 15 - n; return { tgt: k % 8, prev: (k + 7) % 8, left }; }
+function arcade(t) {
+  const gr = g.createRadialGradient(W / 2, 760, 100, W / 2, 900, 1300); gr.addColorStop(0, '#4b22a0'); gr.addColorStop(1, '#0c0624'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  // perspective grid floor
+  g.save(); g.strokeStyle = 'rgba(255,94,200,.35)'; g.lineWidth = 3;
+  for (let k = -12; k <= 12; k++) { g.beginPath(); g.moveTo(W / 2 + k * 30, 1300); g.lineTo(W / 2 + k * 260, H); g.stroke(); }
+  for (let k = 0; k < 9; k++) { const y = 1300 + Math.pow((k + (t * 2 % 1)) / 9, 2) * 620; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.restore();
+  seed = 7; for (let k = 0; k < 70; k++) { const x = rnd() * W, y = rnd() * 1250, p = rnd() * 6; g.fillStyle = `rgba(255,255,255,${.3 + .4 * Math.sin(t * 4 + p)})`; g.beginPath(); g.arc(x, y, rnd() * 3 + 1, 0, 7); g.fill(); }
+}
+function card(i, sel) {
+  const [x, y] = cardXY(i), name = ORDER[i];
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.roundRect(x + 8, y + 12, CW, CH, 28); g.fill();
+  g.save(); g.beginPath(); g.roundRect(x, y, CW, CH, 28); g.clip();
+  const gr = g.createLinearGradient(0, y, 0, y + CH); gr.addColorStop(0, COLS[i]); gr.addColorStop(1, '#2a1a5e'); g.fillStyle = gr; g.fillRect(x, y, CW, CH);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + CW * .6, y); g.lineTo(x, y + CH * .5); g.fill();
+  charIn(name, x + CW / 2, y + 135, name === 'cake' ? .6 : .82, { look: [0, -1] });
+  g.fillStyle = 'rgba(20,10,40,.88)'; g.fillRect(x, y + CH - 54, CW, 54);
+  txt(NAMES[name], x + CW / 2, y + CH - 16, name === 'camera' ? 28 : 32, '#fff', null, 800);
+  g.restore();
+  g.save(); g.beginPath(); g.roundRect(x, y, CW, CH, 28);
+  if (sel) { g.shadowColor = '#ffe066'; g.shadowBlur = 50; g.lineWidth = 14; g.strokeStyle = '#ffe066'; g.stroke(); g.shadowBlur = 0; g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); }
+  else { g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); }
+  g.restore();
+  circle(x + CW - 30, y + 32, 22, sel ? '#ffe066' : '#fff', 5); txt('?', x + CW - 30, y + 44, 34, INK, null, 800);
+}
+function button(x, y, w, h, label, bg, size = 40) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(x, y + 10, w, h, h / 2); g.fill(); path(() => g.roundRect(x, y, w, h, h / 2), bg, 6); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.roundRect(x + 14, y + 8, w - 28, h * .32, h * .16); g.fill(); txt(label, x + w / 2, y + h / 2 + size * .36, size, '#fff', INK, 800); }
+function pauseIcon(x, y, r, n) {
+  const ph = (n % 20) / 20; g.strokeStyle = `rgba(255,224,102,${1 - ph})`; g.lineWidth = 8; g.beginPath(); g.arc(x, y, r + ph * 50, 0, 7); g.stroke();
+  circle(x, y, r, '#ff4f7b', 7); g.fillStyle = '#fff'; g.fillRect(x - r * .32, y - r * .4, r * .22, r * .8); g.fillRect(x + r * .1, y - r * .4, r * .22, r * .8);
+}
+function mainScene(n) {
+  const t = n / FPS, { tgt, prev, left } = timing(n);
+  arcade(t);
+  // HUD
+  path(() => g.roundRect(40, 50, 250, 76, 38), '#1b0f3d', 5); txt('LVL 2027', 165, 103, 40, '#ffe066', null, 800);
+  for (let k = 0; k < 3; k++) { const hx = 340 + k * 62; path(() => { g.moveTo(hx, 108); g.bezierCurveTo(hx - 40, 80, hx - 20, 52, hx, 72); g.bezierCurveTo(hx + 20, 52, hx + 40, 80, hx, 108); }, '#ff4f7b', 5); }
+  pauseIcon(970, 100, 52, n); txt('TAP!', 970, 190, 32, '#ffe066', INK, 800);
+  // logo
+  g.font = `800 108px ${F}`; { const wa = g.measureText('Drone ').width, wb = g.measureText('PAGAL HAI!').width, x0 = W / 2 - (wa + wb) / 2; txt('Drone', x0, 280, 108, '#fff7ea', INK, 800, 'left'); txt('PAGAL HAI!', x0 + wa, 280, 108, '#ffc93c', INK, 800, 'left'); }
+  path(() => g.roundRect(W / 2 - 230, 310, 460, 64, 32), '#ff4f7b', 5); txt('2027 PREDICTOR', W / 2, 356, 42, '#fff', null, 800);
+  txt('PAUSE karo, dekho tumhara 2027 kaisa hoga!', W / 2, 425, 44, '#fff', INK, 800);
+  // cards; selector hops every 3 frames and lands on the target
+  const sel = ((tgt - Math.floor(left / 3)) % 8 + 8) % 8;
+  for (let i = 0; i < 8; i++) card(i, i === sel);
+  // drone glides to the target column carrying the crown
+  const cx = i => cardXY(i)[0] + CW / 2, u = ease(Math.max(0, Math.min(1, 1 - left / 28)));
+  const dx = cx(prev) + (cx(tgt) - cx(prev)) * u + Math.sin(n / 4) * 4, dy = 535 + Math.sin(n / 5) * 5;
+  const vx = (cx(tgt) - cx(prev)) * (left > 0 && left < 28 ? .04 : 0);
+  g.strokeStyle = '#e8e0ff'; g.lineWidth = 4; g.beginPath(); g.moveTo(dx, dy + 18); g.lineTo(dx - vx * .5, dy + 75); g.stroke();
+  crown(dx - vx * .5, dy + 100, 100);
+  drone(dx, dy, Math.max(-.3, Math.min(.3, vx / 40)), t);
+  // progress bar
+  const pct = Math.round(Math.max(0, Math.min(1, 1 - left / 28)) * 100);
+  txt('PREDICTING YOUR 2027...', 70, 1385, 38, '#fff', null, 800, 'left'); txt(pct + '%', W - 70, 1385, 38, '#ffe066', null, 800, 'right');
+  path(() => g.roundRect(70, 1410, W - 140, 48, 24), '#1b0f3d', 5);
+  const gr = g.createLinearGradient(70, 0, W - 70, 0); gr.addColorStop(0, '#3bd1c3'); gr.addColorStop(1, '#ffe066'); g.fillStyle = gr; g.beginPath(); g.roundRect(76, 1416, Math.max(36, (W - 152) * pct / 100), 36, 18); g.fill();
+  // fake controls
+  button(70, 1520, 300, 110, 'PAUSE', '#ff4f7b', 44); button(390, 1520, 300, 110, 'COMMENT', '#4d7cff', 40); button(710, 1520, 300, 110, 'SHARE', '#1f9d4a', 44);
+  // tapping finger ring on PAUSE
+  const tp = (n % 15) / 15; g.strokeStyle = `rgba(255,255,255,${1 - tp})`; g.lineWidth = 6; g.beginPath(); g.arc(220, 1575, 40 + tp * 70, 0, 7); g.stroke();
+  txt('JACKPOT 8 mein se sirf 1 baar aata hai', W / 2, 1715, 40, '#ffd54d', null, 800);
+  txt('@kulmation', W / 2, 1790, 34, 'rgba(255,255,255,.7)');
+}
+function reveal(n) {
+  const k = Math.floor((n + 13) / 30) % 8, [who, a, b, l1, l2, win] = REVEALS[k];
+  const gr = g.createRadialGradient(W / 2, 900, 80, W / 2, 900, 1200); gr.addColorStop(0, win ? '#fff6c8' : '#fff1dc'); gr.addColorStop(1, win ? '#ffb300' : '#ff6b5a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.save(); g.globalAlpha = .35; g.fillStyle = '#fff'; for (let i = 0; i < 24; i++) { const an = i / 24 * Math.PI * 2; g.beginPath(); g.moveTo(W / 2, 900); g.arc(W / 2, 900, 1700, an, an + .1); g.closePath(); g.fill(); } g.restore();
+  seed = 21; for (let i = 0; i < 80; i++) { g.save(); g.translate(rnd() * W, rnd() * H); g.rotate(rnd() * 6); g.fillStyle = ['#ff4f7b', '#ffc93c', '#3bd1c3', '#7a3fc4', '#fff'][i % 5]; g.fillRect(-9, -4, 18, 8); g.restore(); }
+  // result popup
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.roundRect(92, 322, 920, 1260, 56); g.fill();
+  path(() => g.roundRect(80, 300, 920, 1260, 56), '#fff', 10);
+  path(() => g.roundRect(240, 250, 600, 110, 55), win ? '#1f9d4a' : '#7a3fc4', 8); txt(win ? 'JACKPOT!!' : 'YOU GOT...', W / 2, 330, 64, '#fff', null, 800);
+  for (let i = 0; i < 3; i++) star(W / 2 + (i - 1) * 110, 440 - (i === 1 ? 14 : 0), i === 1 ? 52 : 42, win || i === 0);
+  const i = ORDER.indexOf(who);
+  g.save(); g.beginPath(); g.arc(W / 2, 750, 250, 0, 7); g.fillStyle = COLS[i]; g.fill(); g.clip();
+  charIn(who, W / 2, who === 'cake' ? 760 : 790, who === 'cake' ? 1.1 : 1.6, { happy: true, crown: true });
+  g.restore(); g.lineWidth = 8; g.strokeStyle = INK; g.beginPath(); g.arc(W / 2, 750, 250, 0, 7); g.stroke();
+  txt('TUMHARA 2027:', W / 2, 1085, 54, INK, null, 800);
+  txt(a + ' ' + b, W / 2, 1195, 112, win ? '#ffb300' : '#ff4f7b', INK, 800);
+  txt(l1, W / 2, 1285, 48, INK, null, 800); txt(l2, W / 2, 1345, 48, '#d8102e', null, 800);
+  button(230, 1400, 620, 110, win ? 'CLAIM KARO!' : 'PHIR SE TRY KARO', win ? '#1f9d4a' : '#d8243c', 46);
+  txt(win ? '8 mein se sirf 1!' : 'Pasand nahi aaya? Phir se PAUSE karo', W / 2, 1680, 42, '#fff', INK, 800);
+  txt('@kulmation', W / 2, 1790, 34, 'rgba(255,255,255,.9)', INK);
+}
+window.frame = n => { g.setTransform(1, 0, 0, 1, 0, 0); const f = n % FPS; (f >= 14 && f <= 16) ? reveal(n) : mainScene(n); return c.toDataURL('image/png'); };
+Promise.all(['800 40px B2', '600 40px B2'].map(f => document.fonts.load(f, 'A'))).then(() => { window.ready = true; });
+</script></body></html>

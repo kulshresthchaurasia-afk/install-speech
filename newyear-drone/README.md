@@ -9,3 +9,8 @@ Each reveal is a 2027 prediction ("TUMHARA 2027: GYM SAAL!"); 7 are funny, one (
 - Encode: `ffmpeg -framerate 30 -i f%03d.png -i audio.wav -c:v libx264 -pix_fmt yuv420p -crf 18 -c:a aac -shortest out.mp4`
 - Font: Baloo 2 (SIL Open Font License).
 - Caption must carry the flashing-lights warning (the reveals flash).
+
+## Interactive game-app version (`reel-game.html`)
+Character-select screen: 8 cards, a glowing selector that hops every 3 frames and lands on the pick, a pulsing PAUSE button,
+a "PREDICTING YOUR 2027" progress bar, fake PAUSE/COMMENT/SHARE buttons; each reveal is a "YOU GOT..." result popup with stars.
+Render: `PAGE=reel-game.html node ../newyear-drone/render.js <outdir>`; audio: `python3 audio.py game` (adds selector ticks).

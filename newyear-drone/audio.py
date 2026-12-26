@@ -34,8 +34,15 @@ for b in range(16):
 buzz = (2*((t*190) % 1) - 1) * (.035 + .03*np.abs(np.sin(np.pi*(t - .5))))
 out += buzz
 for k in range(8): add(pop(), k + .45, .8); add(chime(), k + .47, .45)
+import sys
+GAME = sys.argv[1:] == ['game']
+if GAME:  # selector tick every 3 frames (0.1 s) while it hops, skipping the reveal
+    for k in range(80):
+        tt = k * .1
+        if (tt % 1) < .42 or (tt % 1) > .58:
+            d = .03; x = np.arange(int(d*SR))/SR; add(np.sin(2*np.pi*(1800 + 600*((tt+.5) % 1))*x) * env(d, .001, .008), tt, .35)
 out = out / np.max(np.abs(out)) * .89
 st = np.stack([out, out], 1); st[:, 1] = np.roll(out, 60)
-with wave.open('audio.wav', 'wb') as w:
+with wave.open('audio-game.wav' if GAME else 'audio.wav', 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype('<i2').tobytes())
 print('ok')
