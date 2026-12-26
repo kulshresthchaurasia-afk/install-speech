@@ -37,3 +37,21 @@ resolution:
 reference:
 commands_verified: none
 ---
+# 0003-fact-crosscheck-before-post.md
+id: 3
+title: "Facts in a post need a second, independent source before they ship"
+status: open
+type: open-source
+skill: [money-explainer-reels]
+proposes_skill: []
+target_file: []
+siblings_checked: "no family registry; money-explainer-reels is the only installed skill that writes money facts into posts — assumed; code-cartoon and narrated-cartoon-shorts also fact-check stories but were not read this session"
+area: "fact checking before publishing"
+date: 2026-12-25
+session_context: "31 Dec tax-deadline carousel for Instagram/Facebook"
+parked_until:
+resolved:
+resolution:
+reference: "/home/user/install-speech/carousels/SOURCES.md"
+commands_verified: none
+---

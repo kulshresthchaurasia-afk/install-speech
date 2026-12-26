@@ -1,8 +1,8 @@
 # Drone PAGAL HAI! New Year edition (pause game, 8 s)
 
-Same format as the user's drone/varmala reel (instagram.com/reel/DhaW0Fjh3Qd): the drone swings a golden 2027 crown
+2027 PREDICTION pause game, same format as the user's drone/varmala reel (instagram.com/reel/DhaW0Fjh3Qd): the drone swings a golden 2027 crown
 over the family at a rooftop New Year party; frames 14-16 of each second are a bright reveal of who got it.
-7 reveals say "GALAT! Phir se try karo", one (the 2027 cake, "2027 TUMHARA SAAL!") is the jackpot.
+Each reveal is a 2027 prediction ("TUMHARA 2027: GYM SAAL!"); 7 are funny, one (the cake, "JACKPOT SAAL!") is the 1-in-8 jackpot.
 
 - `reel.html`: the whole picture, drawn in code. `render.js <outdir>` writes 240 frames (run from a folder with Playwright).
 - `audio.py`: synthesised party beat, drone buzz, and a pop + chime on each reveal (writes audio.wav).

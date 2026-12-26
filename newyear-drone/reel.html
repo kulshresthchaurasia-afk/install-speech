@@ -28,14 +28,14 @@ const CAST = {
 };
 // reveal order: [who, title, title highlight, bubble line 1, bubble line 2, jackpot?]
 const REVEALS = [
-  ['tommy',  'TOMMY KA', '2027!',         'Bhow bhow!', '2027 mein sirf BISCUIT!', false],
-  ['papa',   'PAPA KA', 'RESOLUTION!',    'Kal se GYM...', 'pakka, is baar pakka!', false],
-  ['camera', 'CAMERAWALA', 'VIRAL!',      'Bhai main toh', 'REEL bana raha tha!', false],
-  ['dadi',   'DADI', 'PARTY QUEEN!',      'DJ wale bhaiya,', 'GAANA badlo!', false],
-  ['chintu', 'DIET', 'KHATAM!',           '1 January ko diet?', 'CAKE pehle!', false],
-  ['cake',   '2027', 'TUMHARA SAAL!',     'Drone wale bhaiya,', 'LOVE YOU!', true],
-  ['phupha', 'PHUPHA', 'KHUSH HUE!',      'Finally!', 'Kisi ne IZZAT di!', false],
-  ['mummy',  'MUMMY NE', 'PARTY ROKI!',   'Ghar chalo,', '12:05 ho gaye!', false],
+  ['tommy',  'FOODIE', 'SAAL!',   'Bhow! Har din PARTY,', 'har din BIRYANI!', false],
+  ['papa',   'GYM', 'SAAL!',      'Gym join karoge...', 'aur 3 din jaoge!', false],
+  ['camera', 'VIRAL', 'SAAL!',    'Ek reel chalegi...', 'aur tum FAMOUS!', false],
+  ['dadi',   'SHAADI', 'SAAL!',   'Beta, is saal toh', 'rishta PAKKA!', false],
+  ['chintu', 'TRAVEL', 'SAAL!',   'Goa plan banega...', 'aur is baar JAOGE!', false],
+  ['cake',   'JACKPOT', 'SAAL!',  'Paisa, pyaar, success...', 'sab DOUBLE!', true],
+  ['phupha', 'GUSSA', 'SAAL!',    'Phupha ki tarah', 'sab pe NARAZ!', false],
+  ['mummy',  'SALARY', 'SAAL!',   'Salary badhegi...', 'aur MUMMY le jaayegi!', false],
 ];
 
 function circle(x, y, r, fill, lw = 6) { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); } }
@@ -182,9 +182,9 @@ function mainScene(n) {
   g.strokeStyle = '#e8e0ff'; g.lineWidth = 4; g.beginPath(); g.moveTo(dx, dy + 18); g.lineTo(cx, cy - 45); g.stroke();
   crown(cx, cy, 175);
   drone(dx, dy, tilt, t);
-  title('Drone', 'PAGAL HAI!', 210, 112, 'PAUSE karo, dekho 2027 mein kya milega!');
-  g.save(); g.font = `800 34px ${F}`; g.fillStyle = '#ff6b8b'; g.textAlign = 'center'; g.fillText('🎆 NEW YEAR EDITION 🎆', W / 2, 92); g.restore();
-  pill('JACKPOT 8 mein se sirf 1 baar aata hai', 1600, 'rgba(255,255,255,.12)', '#ffd54d');
+  title('Drone', 'PAGAL HAI!', 210, 112, 'PAUSE karo, dekho tumhara 2027 kaisa hoga!');
+  g.save(); g.font = `800 34px ${F}`; g.fillStyle = '#ff6b8b'; g.textAlign = 'center'; g.fillText('🔮 2027 PREDICTION 🔮', W / 2, 92); g.restore();
+  pill('JACKPOT SAAL 8 mein se sirf 1 baar aata hai', 1600, 'rgba(255,255,255,.12)', '#ffd54d');
   handle();
 }
 // ---------- the reveal (3 frames) ----------
@@ -202,14 +202,15 @@ function reveal(n) {
   g.restore();
   // floor band
   const gr = g.createLinearGradient(0, 1520, 0, H); gr.addColorStop(0, '#11807a'); gr.addColorStop(1, '#0b5a5a'); g.fillStyle = gr; g.fillRect(0, 1520, W, H - 1520);
-  title(a, b, 230, 104, null);
+  g.save(); g.font = `800 64px ${F}`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 11; g.strokeStyle = INK; g.strokeText('TUMHARA 2027:', W / 2, 140); g.fillStyle = '#fff'; g.fillText('TUMHARA 2027:', W / 2, 140); g.restore();
+  title(a, b, 270, 128, null);
   // speech bubble
   g.save(); g.font = `800 50px ${F}`; const bw = Math.max(g.measureText(l1).width, g.measureText(l2).width) + 90, bx = W / 2 - bw / 2, by = 1545;
   path(() => { g.roundRect(bx, by, bw, 160, 34); }, '#fff', 7);
   path(() => { g.moveTo(W / 2 - 26, by + 3); g.lineTo(W / 2, by - 40); g.lineTo(W / 2 + 26, by + 3); }, '#fff', 0);
   g.lineWidth = 7; g.strokeStyle = INK; g.beginPath(); g.moveTo(W / 2 - 26, by); g.lineTo(W / 2, by - 40); g.lineTo(W / 2 + 26, by); g.stroke();
   g.textAlign = 'center'; g.fillStyle = INK; g.fillText(l1, W / 2, by + 66); g.fillStyle = '#d8102e'; g.fillText(l2, W / 2, by + 126); g.restore();
-  pill(win ? 'SAHI JAWAB! 8 mein se sirf 1' : 'GALAT! Phir se try karo', 1780, win ? '#1f9d4a' : '#d8243c', '#fff');
+  pill(win ? 'JACKPOT! 8 mein se sirf 1' : 'Pasand nahi aaya? Phir se try karo', 1780, win ? '#1f9d4a' : '#d8243c', '#fff');
   g.save(); g.font = `600 32px ${F}`; g.fillStyle = 'rgba(255,255,255,.8)'; g.textAlign = 'center'; g.fillText('@kulmation', W / 2, 1870); g.restore();
 }
 window.frame = n => { g.setTransform(1, 0, 0, 1, 0, 0); const f = n % FPS; (f >= 14 && f <= 16) ? reveal(n) : mainScene(n); return c.toDataURL('image/png'); };
