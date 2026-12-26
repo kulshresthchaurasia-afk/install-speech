@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:transparent}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+/* Photoreal prop renders for carousels: transparent PNGs, studio-lit with a room environment for real reflections. */
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const W = 1024, H = 1024; const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = THREE.VSMShadowMap; document.body.appendChild(r.domElement);
+const pm = new THREE.PMREMGenerator(r);
+function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+function brushed(seed, tint = 1) { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#888'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2600; i++) { const v = 110 + hash(i + seed) * 60 | 0; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(0, hash(i * 3 + seed) * 512, 512, 1 + hash(i * 7) * 1.5); }
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(40,40,40,${.15 + hash(i * 11 + seed) * .2})`; g.beginPath(); g.ellipse(hash(i * 5 + seed) * 512, hash(i * 9 + seed) * 512, 4 + hash(i) * 14, 2 + hash(i * 2) * 6, 0, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+function canGeo() { const p = [[0, 0], [.17, 0], [.185, .01], [.19, .04], [.19, .42], [.185, .45], [.12, .55], [.085, .6], [.085, .66], [.1, .67], [.1, .69], [0, .7]].map(([x, y]) => new THREE.Vector2(x, y)); return new THREE.LatheGeometry(p, 96); }
+function milkCan(seed, dent) { const grp = new THREE.Group(); const rough = brushed(seed);
+  const m = new THREE.MeshStandardMaterial({ color: 0xd9dde2, metalness: 1, roughness: .32, roughnessMap: rough, bumpMap: rough, bumpScale: .4 });
+  const body = new THREE.Mesh(canGeo(), m); body.castShadow = true; grp.add(body);
+  for (const y of [.12, .3]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.193, .008, 12, 96), m); ring.rotation.x = Math.PI / 2; ring.position.y = y; grp.add(ring); }
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .03, 64), m); lid.position.y = .705; grp.add(lid);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(.03, 32, 16), m); knob.position.y = .73; knob.scale.y = .6; grp.add(knob);
+  for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(.05, .009, 12, 40, Math.PI), m); h.position.set(s * .16, .5, 0); h.rotation.set(0, s > 0 ? 0 : Math.PI, Math.PI / 2 * s * -1 + (s > 0 ? Math.PI : 0)); grp.add(h); }
+  return grp; }
+function glassMilk() { const grp = new THREE.Group();
+  const glass = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.07, 0], [.075, .005], [.09, .24], [.086, .24], [.071, .012], [0, .012]].map(([x, y]) => new THREE.Vector2(x, y)), 96), new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .03, transmission: 1, thickness: .02, ior: 1.5, transparent: true }));
+  const milk = new THREE.Mesh(new THREE.CylinderGeometry(.084, .071, .2, 96), new THREE.MeshPhysicalMaterial({ color: 0xfffdf6, roughness: .35, sheen: .4, clearcoat: .3 })); milk.position.y = .112;
+  glass.castShadow = milk.castShadow = true; grp.add(milk, glass); return grp; }
+function scene(build, cam) { const s = new THREE.Scene(); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+  const key = new THREE.DirectionalLight(0xfff1dd, 2.4); key.position.set(2, 4, 3); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 8; key.shadow.blurSamples = 16; Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5 }); s.add(key);
+  const fl = new THREE.HemisphereLight(0xffffff, 0xd8c8b0, .5); s.add(fl);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: .28 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
+  build(s); const c = new THREE.PerspectiveCamera(28, 1, .1, 50); c.position.set(...cam.pos); c.lookAt(...cam.at); r.render(s, c); return r.domElement.toDataURL('image/png'); }
+window.PROPS = {
+  cans3: () => scene((s) => { [[-.3, .05, .3, 1], [.12, -.1, -.4, 2], [.42, .18, 1.1, 3]].forEach(([x, z, ry, k]) => { const c = milkCan(k * 97); c.position.set(x, 0, z); c.rotation.y = ry; s.add(c); }); }, { pos: [0, 1.0, 3.2], at: [.05, .36, 0] }),
+  can1: () => scene((s) => { const c = milkCan(7); c.rotation.y = .4; s.add(c); }, { pos: [0, .8, 2.3], at: [0, .36, 0] }),
+  cans5: () => scene((s) => { for (let k = 0; k < 5; k++) { const c = milkCan(k * 31 + 5); c.position.set((k - 2) * .4, 0, (k % 2) * -.25); c.rotation.y = k; s.add(c); } }, { pos: [0, 1.2, 3.9], at: [0, .32, -.1] }),
+  glass: () => scene((s) => { const g = glassMilk(); s.add(g); }, { pos: [0, .35, 1.0], at: [0, .12, 0] }),
+};
+window.ready = true;
+</script></body></html>

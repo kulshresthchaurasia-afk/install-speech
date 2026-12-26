@@ -50,3 +50,4 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
   500 stores at 31 Mar 2026, 85 added, FY26 revenue Rs 66,968 cr: Angel One + ScanX (from company Q4 update). Rs 95 example is illustrative, labelled "maan lo".
 - Zomato (zomato.html): platform fee Rs 14.9 from 20 Mar 2026: Entrackr + YourStory. Commission 15-30%: industry estimates only (StartupTalky, Menuviel), labelled as estimate; Rs 200 split is an example.
   Ads income: Inc42. No official Zomato rate card exists publicly, so the slide says "har restaurant ka alag".
+- Amul v3 (amul-v3.html) photos, Wikimedia Commons: "Gir cow.jpg" by Jayan.thanal, CC BY-SA 4.0; "Amul Plant at Anand.jpg" by Notnarayan, CC BY-SA 3.0. Credited on slide 7. Milk cans and glass are 3D renders (props/props.html).
