@@ -6,12 +6,20 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { setStyle } from './styles.js';
 import { W, H, clamp, lerp, seg, smooth, easeInOut, backOut, spring, halton, hash } from './lib.js';
 
-export const total = 8;
+export const total = 11.6;
+const G0 = 3.6;          // the pause game starts here; before it: plug in (0.95 s), switch ON (2.85 s), lights come on
+const PLUG_IN = 0.95, SWITCH_ON = 2.85;
+const STYLE_SEQ = ['lit', 'clay', 'toon', 'paper', 'thermal', 'synth', 'chrome', 'blueprint'];
+const STYLE_NAME = { lit: '3D', clay: 'CLAY', toon: 'CARTOON', paper: 'PAPER', thermal: 'HEAT CAMERA', synth: 'SYNTHWAVE', chrome: 'CHROME', blueprint: 'BLUEPRINT' };
+const gameK = (t) => Math.floor((t - G0 + 0.43));
+const styleAt = (t) => (t < G0 - 0.43 ? 'lit' : STYLE_SEQ[((gameK(t) % 8) + 8) % 8]);
+const lightsOn = (t) => smooth(seg(t, SWITCH_ON, SWITCH_ON + 0.35));
 const FPSR = 30, SHUTTER = 0.5 / 30;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const CAKE_TEX = [], HAT = [];   // canvas textures drawn once the font has loaded
+const CAKE_TEX = [], HAT = [], CITY = [];   // canvas textures drawn once the font has loaded
 
 // ---------- renderer ----------
 const stage = document.getElementById('stage');
@@ -47,7 +55,7 @@ scene.add(STARS);
   x.fillStyle = '#0b0d1e'; x.fillRect(0, 0, 64, 128);
   for (let r = 0; r < 16; r++) for (let q = 0; q < 6; q++) if (hash(r * 7 + q * 13) < 0.45) { x.fillStyle = hash(r + q * 3) < 0.7 ? '#ffcf7a' : '#9fd0ff'; x.fillRect(4 + q * 10, 4 + r * 8, 6, 4); }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter;
-  const tm = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.6, 1.6, 1.6) });
+  const tm = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.6, 1.6, 1.6) }); CITY.push(tm);
   for (let i = 0; i < 26; i++) { const w = 1.2 + 2 * hash(i + 50), h = 2 + 7 * hash(i + 60); const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), tm); m.position.set(-22 + i * 1.75 + hash(i) * 0.8, -2 + h / 2, -14 - 6 * hash(i + 70)); scene.add(m); }
 }
 // rooftop floor (terracotta tiles) and the parapet behind the family
@@ -57,6 +65,22 @@ scene.add(STARS);
   add(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }), 0, 0, 0).rotation.x = -Math.PI / 2; }
 add(new RoundedBoxGeometry(8, 0.95, 0.3, 3, 0.04), mat(0xd9c3a3, 0.9), 0, 0.475, -1.35);
 add(new RoundedBoxGeometry(8.1, 0.08, 0.4, 3, 0.03), mat(0xe8d6b8, 0.8), 0, 0.97, -1.35);
+
+// switchboard on the parapet and the plug that goes into it (the opening hook)
+const darkM = mat(0x1a1210, 0.5);
+const SB = V(-1.12, 0.62, -1.195);
+const board = new THREE.Group(); board.position.copy(SB); scene.add(board);
+add(new RoundedBoxGeometry(0.26, 0.15, 0.03, 3, 0.01), mat(0xf6f4ee, 0.4, 0, { clearcoat: 0.6 }), 0, 0, 0.015, board);
+for (const sx of [-0.06]) { add(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 32), mat(0xe8e4da, 0.5), sx, 0, 0.033, board).rotation.x = Math.PI / 2; for (const hx of [-0.012, 0.012]) add(new THREE.CylinderGeometry(0.004, 0.004, 0.008, 10), darkM, sx + hx, 0.004, 0.036, board).rotation.x = Math.PI / 2; }
+const rocker = new THREE.Group(); rocker.position.set(0.06, 0, 0.034); board.add(rocker); add(new RoundedBoxGeometry(0.04, 0.07, 0.016, 2, 0.005), mat(0xffffff, 0.35), 0, 0, 0.006, rocker);
+add(new RoundedBoxGeometry(0.05, 0.08, 0.008, 2, 0.003), mat(0xd9d4c8, 0.5), 0.06, 0, 0.031, board);
+const ledM = glow(0.2, 0.02, 0.02), led = new THREE.Mesh(sph(0.005, 8, 6), ledM); led.position.set(0.105, 0.05, 0.034); board.add(led);
+const plug = new THREE.Group(); scene.add(plug);
+add(new RoundedBoxGeometry(0.05, 0.06, 0.07, 3, 0.012), mat(0xff5a3c, 0.35, 0, { clearcoat: 0.6 }), 0, 0, 0.035, plug);
+for (const hx of [-0.012, 0.012]) add(new THREE.CylinderGeometry(0.0035, 0.0035, 0.03, 10), mat(0xd9b86a, 0.25, 1), hx, 0.004, -0.012, plug).rotation.x = Math.PI / 2;
+{ const pts = [V(0, 0, 0.07), V(0, -0.01, 0.16), V(0.04, -0.15, 0.3), V(0.1, -0.5, 0.45), V(0.2, -0.6, 0.8)]; add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.006, 8), mat(0xf2f2f2, 0.5), 0, 0, 0, plug); }
+const spark = new THREE.Mesh(sph(0.02, 10, 8), glow(6, 4.5, 2)); scene.add(spark);
+const introLamp = new THREE.PointLight(0x9fb8ff, 0.5, 2.5, 1.5); introLamp.position.set(-0.85, 1.0, -0.6); scene.add(introLamp);
 
 // string lights: two sagging strands of glowing bulbs (practicals) + warm lights that do the actual lighting
 const BULBS = []; const bulbCols = [[2.6, 1.7, 0.7], [2.6, 0.9, 0.6], [1.0, 1.8, 2.6], [2.4, 2.2, 1.0]];
@@ -68,7 +92,7 @@ for (const [y0, z0, sag] of [[2.25, -1.2, 0.35], [2.9, -2.0, 0.45]]) {
 
 // ---------- the family ----------
 const SKIN = [0xc58a62, 0xa86b45, 0xdcae88, 0xb97b52];
-const darkM = mat(0x1a1210, 0.5), whiteM = mat(0xffffff, 0.15, 0, { clearcoat: 1 }), mouthM = mat(0x5a1220, 0.5), tongueM = mat(0xff6d84, 0.5);
+const whiteM = mat(0xffffff, 0.15, 0, { clearcoat: 1 }), mouthM = mat(0x5a1220, 0.5), tongueM = mat(0xff6d84, 0.5);
 const PEOPLE = {};
 function face(head, R, o) {
   const f = { pupils: [], eyes: [] };
@@ -170,7 +194,7 @@ const string = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1, 6), ma
 // fireworks + confetti: deterministic points
 const FW = 3 * 70, fwPos = new Float32Array(FW * 3), fwCol = new Float32Array(FW * 3), fwGeo = new THREE.BufferGeometry();
 fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3)); fwGeo.setAttribute('color', new THREE.BufferAttribute(fwCol, 3));
-scene.add(new THREE.Points(fwGeo, new THREE.PointsMaterial({ size: 0.12, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
+const FWP = new THREE.Points(fwGeo, new THREE.PointsMaterial({ size: 0.12, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(FWP);
 const CF = 240, cfPos = new Float32Array(CF * 3), cfCol = new Float32Array(CF * 3), cfGeo = new THREE.BufferGeometry();
 cfGeo.setAttribute('position', new THREE.BufferAttribute(cfPos, 3)); cfGeo.setAttribute('color', new THREE.BufferAttribute(cfCol, 3));
 const confetti = new THREE.Points(cfGeo, new THREE.PointsMaterial({ size: 0.016, vertexColors: true })); scene.add(confetti);
@@ -202,7 +226,7 @@ const REVEALS = {
 const headWorld = (name, out) => { PEOPLE[name].head.getWorldPosition(out); return out; };
 const tmp = V(0, 0, 0), tmp2 = V(0, 0, 0);
 // which pick a time belongs to: frames 14-16 of second k reveal ORDER[k]; the drone arrives over it at frame 15
-function game(t) { const fc = t * FPSR, k = Math.floor((Math.round(fc) + 13) / 30), left = 30 * k + 15 - fc; return { k, tgt: ORDER[k % 8], prev: ORDER[(k + 7) % 8], left, reveal: [14, 15, 16].includes(((Math.round(fc) % 30) + 30) % 30) }; }
+function game(t) { if (t < G0 + 0.4) { return { k: 0, tgt: ORDER[0], prev: ORDER[7], left: 30 * (G0 + 0.5 - t), reveal: false }; } t -= G0; const fc = t * FPSR, k = Math.floor((Math.round(fc) + 13) / 30), left = 30 * k + 15 - fc; return { k, tgt: ORDER[k % 8], prev: ORDER[(k + 7) % 8], left, reveal: [14, 15, 16].includes(((Math.round(fc) % 30) + 30) % 30) }; }
 const HOME = {}; for (const n of ORDER) HOME[n] = headWorld(n, V(0, 0, 0)).clone();
 const overHead = (n) => V(HOME[n].x, 2.55, HOME[n].z * 0.6);
 function droneAt(t) {
@@ -218,6 +242,13 @@ function setFace(P, happy, look) {
   if (P.f.browL) { P.f.browL.rotation.z = Math.PI / 2 - (happy ? -0.1 : 0.35); P.f.browR.rotation.z = Math.PI / 2 + (happy ? -0.1 : 0.35); }
 }
 function pose(t, tb) {
+  const on = lightsOn(t);
+  key.intensity = BASE.key * on; rim.intensity = BASE.rim * (0.35 + 0.65 * on); warm1.intensity = 2.2 * on; warm2.intensity = 1.6 * on; sky.intensity = 0.25 + 0.3 * on; introLamp.intensity = 1.3 * (1 - on);
+  CITY.forEach((m) => m.color.setScalar(0.35 + 1.25 * on));
+  STARS.visible = true; FWP.visible = on > 0;
+  const pz = lerp(0.22, 0.034, easeInOut(seg(t, 0.4, PLUG_IN))) + 0.004 * spring(t, PLUG_IN, 9, 10); plug.position.set(SB.x - 0.06, SB.y, SB.z + pz);
+  spark.visible = t > PLUG_IN && t < PLUG_IN + 0.08; spark.position.set(SB.x - 0.06, SB.y, SB.z + 0.05);
+  rocker.rotation.x = t < SWITCH_ON ? 0.22 : -0.22 + 0.04 * spring(t, SWITCH_ON, 8, 12); ledM.color.setRGB(t > PLUG_IN ? 3 : 0.2, t > PLUG_IN ? 0.25 : 0.02, 0.02);
   const G = game(tb), D = droneAt(t), v = droneAt(t + 0.03).sub(droneAt(t - 0.03)).multiplyScalar(1 / 0.06);
   drone.position.copy(D); drone.rotation.set(v.z * 0.12, 0, -v.x * 0.12);
   drone.userData.rotors.forEach((r, i) => { r.rotation.y = t * 90 + i; });
@@ -231,9 +262,9 @@ function pose(t, tb) {
     P.g.position.y = 0.006 * Math.sin(t * 3 + n.length);
   }
   PEOPLE.tommy.tail.rotation.z = 0.5 * Math.sin(t * 18); PEOPLE.tommy.ears.forEach((e, i) => e.rotation.z = (i ? 1 : -1) * (0.4 + 0.05 * Math.sin(t * 7)));
-  PEOPLE.cake.flames.forEach((f, i) => { f.scale.set(1, 1.8 + 0.3 * Math.sin(t * 23 + i * 2), 1); });
-  candle.intensity = 0.6 + 0.1 * Math.sin(t * 19);
-  BULBS.forEach(([m, c, i]) => { const k = 0.75 + 0.25 * Math.sin(t * 2.2 + i * 0.7); m.color.setRGB(c[0] * k, c[1] * k, c[2] * k); });
+  PEOPLE.cake.flames.forEach((f, i) => { f.visible = on > 0.5; f.scale.set(1, 1.8 + 0.3 * Math.sin(t * 23 + i * 2), 1); });
+  candle.intensity = (0.6 + 0.1 * Math.sin(t * 19)) * on;
+  BULBS.forEach(([m, c, i], j) => { const k = (0.75 + 0.25 * Math.sin(t * 2.2 + i * 0.7)) * (t > SWITCH_ON + j * 0.012 ? 1 : 0.04); m.color.setRGB(c[0] * k, c[1] * k, c[2] * k); });
   // crown: hanging under the drone, or (reveal) sitting on the winner's head
   string.visible = !G.reveal; HAT[0].visible = !(G.reveal && G.tgt === 'chintu');
   if (G.reveal) {
@@ -247,7 +278,7 @@ function pose(t, tb) {
   }
   // fireworks: three bursts on a loop
   for (let b = 0; b < 3; b++) {
-    const ph = ((t * 0.45 + b / 3) % 1), cx = [-2.6, 2.4, 0.4][b], cy = [5.2, 4.6, 6.1][b], cz = -9, r = 2.2 * Math.sqrt(clamp(ph / 0.55)), a = ph < 0.6 ? 1 - ph / 0.6 : 0;
+    const ph = (((t - SWITCH_ON) * 0.45 + b / 3 + 10) % 1), cx = [-2.6, 2.4, 0.4][b], cy = [5.2, 4.6, 6.1][b], cz = -9, r = 2.2 * Math.sqrt(clamp(ph / 0.55)), a = ph < 0.6 ? 1 - ph / 0.6 : 0;
     const col = [[3, 0.6, 1.2], [1, 2.4, 3], [3, 2.2, 0.6]][b];
     for (let i = 0; i < 70; i++) { const j = b * 70 + i, th = hash(j) * 6.283, ph2 = Math.acos(2 * hash(j + 1) - 1); fwPos.set([cx + r * Math.sin(ph2) * Math.cos(th), cy + r * Math.cos(ph2) - ph * ph * 1.2, cz + r * Math.sin(ph2) * Math.sin(th) * 0.3], j * 3); fwCol.set([col[0] * a, col[1] * a, col[2] * a], j * 3); }
   }
@@ -262,14 +293,17 @@ function pose(t, tb) {
 // ---------- camera: one lens. Wide shot with a slow push; the reveal cuts to a close-up of the winner ----------
 const camera = new THREE.PerspectiveCamera(40, W / H, 0.05, 120);
 const RAIL = new THREE.CubicBezierCurve3(V(0.25, 1.62, 5.35), V(0.15, 1.6, 5.2), V(-0.05, 1.56, 5.05), V(-0.15, 1.54, 4.95));
+const PULL = new THREE.CubicBezierCurve3(V(-1.03, 0.74, -0.435), V(-1.22, 0.95, 1.6), V(-0.6, 1.6, 4.6), V(0.25, 1.62, 5.35));
 const eye = V(0, 0, 0), look = V(0, 0, 0), right = V(0, 0, 0), up = V(0, 0, 0); let focus = V(0, 1.2, 0);
 function shoot(t, tb, k, n) {
   const G = game(tb);
   if (G.reveal) { headWorld(G.tgt, tmp); const c = G.tgt === 'cake'; eye.set(tmp.x * 0.85 + 0.12, tmp.y + (c ? 0.3 : 0.2), tmp.z + (c ? 1.55 : 1.7)); look.set(tmp.x, tmp.y + (c ? 0.05 : 0.08), tmp.z); focus = tmp.clone(); }
-  else { const p = easeInOut(seg(t, 0, total)); RAIL.getPoint(p, eye); look.set(0, 1.42, 0); focus = V(0, 1.1, 0.1); }
+  else if (t < 3.0) { eye.set(SB.x + 0.06 + 0.01 * t, SB.y + 0.12, SB.z + 0.85 - 0.03 * t); look.set(SB.x - 0.015, SB.y - 0.01, SB.z); focus = SB.clone(); }
+  else if (t < 3.9) { const p = easeInOut(seg(t, 3.0, 3.9)); PULL.getPoint(p, eye); look.copy(SB).lerp(V(0, 1.42, 0), p); focus = SB.clone().lerp(V(0, 1.1, 0.1), p); }
+  else { const p = easeInOut(seg(t, 3.9, total)); RAIL.getPoint(p, eye); look.set(0, 1.42, 0); focus = V(0, 1.1, 0.1); }
   camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(look); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   if (n === 1) return;
-  const F = eye.distanceTo(focus), lens = G.reveal ? 0.012 : 0.02;
+  const F = eye.distanceTo(focus), lens = G.reveal ? 0.012 : t < 3.0 ? 0.004 : 0.02;
   const a = Math.sqrt(halton(k + 1, 2)) * lens, b = halton(k + 1, 3) * Math.PI * 2, lx = Math.cos(b) * a, ly = Math.sin(b) * a;
   right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
   camera.position.addScaledVector(right, lx).addScaledVector(up, ly); camera.updateMatrixWorld();
@@ -285,7 +319,15 @@ const capTex = new THREE.CanvasTexture(capCanvas); capTex.colorSpace = THREE.SRG
 function label(s, x, y, size, fill, w = 800) { cg.font = `${w} ${size}px B2`; cg.textAlign = 'center'; cg.lineJoin = 'round'; cg.shadowColor = 'rgba(0,0,0,.55)'; cg.shadowBlur = size * 0.25; cg.shadowOffsetY = size * 0.06; cg.fillStyle = fill; cg.fillText(s, x, y); cg.shadowBlur = 0; cg.shadowOffsetY = 0; }
 function drawText(tb) {
   cg.clearRect(0, 0, W, H); const G = game(tb);
+  const t = tb;
+  if (t < G0 - 0.2) {
+    if (t > 0.25 && t < SWITCH_ON - 0.1) label('PLUG LAGAO...', W / 2, 300, 96, '#ffffff');
+    if (t > SWITCH_ON - 0.1) label('2027 ON!', W / 2, 430, 150, '#ffd54d');
+    capTex.needsUpdate = true; return;
+  }
+  const sty = STYLE_NAME[styleAt(t)];
   if (!G.reveal) {
+    cg.font = '800 34px B2'; const sw = cg.measureText('STYLE: ' + sty).width + 50; cg.fillStyle = 'rgba(20,12,40,.6)'; cg.beginPath(); cg.roundRect(W / 2 - sw / 2, 300, sw, 52, 26); cg.fill(); label('STYLE: ' + sty, W / 2, 338, 34, '#7ff3ff');
     label('PAUSE karo!', W / 2, 190, 112, '#ffd54d');
     label('Drone batayega tumhara 2027 kaisa hoga', W / 2, 262, 42, '#ffffff', 600);
     label('JACKPOT 8 mein se sirf 1 baar', W / 2, 1760, 40, 'rgba(255,255,255,.92)', 600);
@@ -307,8 +349,8 @@ const addPass = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: {
   fragmentShader: 'uniform sampler2D tex; uniform float w; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tex, vUv).rgb * w, 1.0); }',
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, depthTest: false, depthWrite: false, transparent: true }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.45, 0.5, 0.95);
-const grade = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: { value: accum.texture }, cap: { value: capTex }, seed: { value: 0 }, exposure: { value: 1 }, warm: { value: 0 } }, vertexShader: vert,
-  fragmentShader: `uniform sampler2D tex, cap; uniform float seed, exposure, warm; varying vec2 vUv;
+const grade = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: { value: accum.texture }, cap: { value: capTex }, seed: { value: 0 }, exposure: { value: 1 }, warm: { value: 0 }, graphic: { value: 0 } }, vertexShader: vert,
+  fragmentShader: `uniform sampler2D tex, cap; uniform float seed, exposure, warm, graphic; varying vec2 vUv;
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453); }
     vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
     vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -316,7 +358,7 @@ const grade = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: { v
       vec2 d = vUv - 0.5; float ca = dot(d, d) * 0.008;
       vec3 c = vec3(texture2D(tex, vUv + d * ca).r, texture2D(tex, vUv).g, texture2D(tex, vUv - d * ca).b) * exposure;
       c += warm * vec3(0.35, 0.22, 0.05) * (1.0 - smoothstep(0.0, 0.75, length(d * vec2(1.0, 0.6))));
-      c = aces(c);
+      c = mix(aces(c), c / max(1.0, max(c.r, max(c.g, c.b))), graphic);
       c *= mix(1.0, 0.55, smoothstep(0.35, 0.95, length(d * vec2(1.0, 0.65)) * 1.4));
       c = srgb(c);
       c += (h(vUv * 1000.0) - 0.5) * 0.025;
@@ -326,7 +368,10 @@ const grade = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: { v
 await document.fonts.load('800 40px B2'); await document.fonts.load('600 40px B2');
 for (const [tex, x, kind] of CAKE_TEX) { if (kind === 'crown') { x.clearRect(0, 0, 256, 64); x.font = '800 50px B2'; x.textAlign = 'center'; x.fillStyle = '#5a2a00'; x.fillText('2027', 128, 50); } else { x.clearRect(0, 0, 256, 96); x.font = '800 80px B2'; x.textAlign = 'center'; x.fillStyle = '#7a1f3d'; x.fillText('2027', 128, 78); } tex.needsUpdate = true; }
 
+const BASE = {};
 export function renderAt(t, n = 1) {
+  setStyle(styleAt(t), { scene, key, fill: rim, bloom, renderer, grade: grade.material.uniforms, neonAt: V(0.9, 0.7, -1.19) });
+  BASE.key = key.intensity; BASE.rim = rim.intensity;
   const tb = t; drawText(tb); const G = game(tb);
   renderer.setRenderTarget(accum); renderer.setClearColor(0x000000, 1); renderer.clear();
   for (let k = 0; k < n; k++) {
@@ -338,7 +383,7 @@ export function renderAt(t, n = 1) {
   }
   bloom.render(renderer, accum, accum, 0, false);
   grade.material.uniforms.seed.value = (t * 30) % 97;
-  grade.material.uniforms.exposure.value = G.reveal ? 1.0 : 1.0;
+  grade.material.uniforms.exposure.value = (G.reveal ? 1.0 : 1.0) * (0.75 + 0.25 * lightsOn(t)) * smooth(seg(t, 0, 0.2));
   grade.material.uniforms.warm.value = G.reveal ? (G.tgt === 'cake' ? 0.22 : 0.12) : 0;
   renderer.setRenderTarget(null); grade.render(renderer);
 }
