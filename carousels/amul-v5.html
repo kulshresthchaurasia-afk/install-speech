@@ -19,7 +19,9 @@ function bg() { g.fillStyle = CREAM; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba
   for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(120,80,40,${hash(i) * .05})`; g.fillRect(hash(i + 1) * W, hash(i + 2) * H, 2, 2); } }
 function chrome(i, dark, darkB = dark) { shadow(() => rr(50, 40, 330, 54, 27, RED), 8, 3, .2); font(800, 26); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('BRAND KI KAHANI #1', 74, 76);
   font(700, 28); g.fillStyle = dark ? '#fff' : INK; g.textAlign = 'right'; g.fillText('@kulmation', W - 50, 77);
-  for (let k = 0; k < 7; k++) circ(W / 2 - 78 + k * 26, H - 40, k === i ? 9 : 6, k === i ? (darkB ? YEL : RED) : (darkB ? 'rgba(255,255,255,.5)' : 'rgba(42,26,26,.25)')); if (i < 6) { font(800, 28); g.fillStyle = darkB ? YEL : RED; g.textAlign = 'right'; g.fillText('SWIPE  ➜', W - 50, H - 30); } }
+  BOT = [i, darkB]; }
+let BOT = null;
+function chromeBottom() { if (!BOT) return; const [i, darkB] = BOT; BOT = null; if (i < 6) { g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; } for (let k = 0; k < 7; k++) circ(W / 2 - 78 + k * 26, H - 40, k === i ? 9 : 6, k === i ? (darkB ? YEL : RED) : (darkB ? 'rgba(255,255,255,.5)' : 'rgba(42,26,26,.25)')); if (i < 6) { font(800, 28); g.fillStyle = darkB ? YEL : RED; g.textAlign = 'right'; g.fillText('SWIPE  ➜', W - 50, H - 30); } g.restore(); }
 function full(k, x, y, w, h, fx = .5, fy = .5) { const im = IMG[k]; const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; g.drawImage(im, (im.width - sw) * fx, (im.height - sh) * fy, sw, sh, x, y, w, h); }
 function fade(y0, y1, ...r) { const [a0, a1] = r.slice(-2); const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, `rgba(20,8,6,${a0})`); gr.addColorStop(1, `rgba(20,8,6,${a1})`); g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0); }
 function tag(t, x, y) { font(700, 22); const w = g.measureText(t).width + 28; rr(x, y - 26, w, 36, 18, 'rgba(0,0,0,.55)'); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(t, x + 14, y); }
@@ -86,6 +88,6 @@ function photo(k, x, y, w, h, rot, cap, fx = .5, fy = .5) { const im = IMG[k]; g
   font(600, 30); g.fillStyle = '#4a3a30'; g.textAlign = 'center'; g.fillText(cap, 0, h / 2 + 50);
   g.fillStyle = 'rgba(255,236,170,.85)'; g.save(); g.translate(0, -h / 2 - 16); g.rotate(-.06); g.fillRect(-70, -18, 140, 36); g.restore(); g.restore(); }
 function prop(k, x, y, w) { const im = IMG[k]; g.drawImage(im, x, y, w, w * im.height / im.width); }
-window.slide = (i) => { g.setTransform(1, 0, 0, 1, 0, 0); S[i](); return c.toDataURL('image/png'); };
+window.slide = (i) => { g.setTransform(1, 0, 0, 1, 0, 0); S[i](); chromeBottom(); return c.toDataURL('image/png'); };
 Promise.all([...['smile', 'held', 'dazed', 'hovered', 'fedUp', 'pulled', 'shut'].map((f) => new Promise((ok) => { const im = new Image(); im.onload = () => { F[f] = im; ok(); }; im.src = `char/${f}.webp`; })), ...Object.entries(IMGS).map(([k, u]) => new Promise((ok) => { const im = new Image(); im.onload = () => { IMG[k] = im; ok(); }; im.onerror = ok; im.src = u; })), ...['400 40px Anton', '700 40px Rubik', '800 40px Rubik'].map((f) => document.fonts.load(f, 'A₹'))]).then(() => { window.ready = true; });
 </script></body></html>

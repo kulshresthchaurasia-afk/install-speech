@@ -48,3 +48,4 @@
 2026-12-26 17:51 [Amul v4 AI realistic images] none logged; paid generators out of credits, local SDXL-Turbo worked (HF_HUB_DISABLE_XET=1 needed: cas-server.xethub.hf.co blocked) - recorded in SOURCES.md, project-specific
 2026-12-26 18:21 [Amul v4 fact cross-check + attractiveness review] none logged; one caption fixed ('aaj' -> 'asli photo', photo date unknown)
 2026-12-26 18:28 [Amul v5: full-bleed photos, 247 litre hook, then-vs-now] none logged; bugs were my own coding slips (fade args, array hole), fixed in-session
+2026-12-26 18:36 [Amul v5 check pass] none logged; fixed dots/SWIPE hidden behind character (drawn last now)
