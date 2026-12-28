@@ -1,0 +1,84 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@font-face{font-family:Anton;src:url(fonts/anton-latin.woff2)}@font-face{font-family:Rubik;src:url(fonts/rubik-latin.woff2);font-weight:300 900}@font-face{font-family:Rubik;src:url(fonts/rubik-latin-ext.woff2);font-weight:300 900;unicode-range:U+0100-02AF,U+20A0-20CF}body{margin:0}</style></head><body><canvas id="c" width="1080" height="1350"></canvas><script>
+/* D-Mart explainer, Brand Ki Kahani #2: supermarket shelf-tag design (yellow price tags on green). Built from amul-v5 helpers.
+   Old note: Amul explainer v2: big cover number, a drawn illustration or chart on every slide, short text (one idea a slide),
+   the character large and in the scene, a cliffhanger line on slides 2-6, a save-worthy last slide, series badge. */
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 1080, H = 1350;
+const GRN = '#0b7a3e', DGRN = '#06522a', YEL = '#ffd23a', CREAM = '#f3f7ee', INK = '#14301f', RED = '#0b7a3e', DRED = '#06522a';
+const F = {}; const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const font = (w, s, f = 'Rubik') => (g.font = `${w} ${s}px ${f}`);
+function rr(x, y, w, h, r, fill, stroke, lw = 6) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }
+function circ(x, y, r, f) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = f; g.fill(); }
+function wrap(t, mw) { const o = []; let l = ''; for (const w of t.split(' ')) { const s = l ? l + ' ' + w : w; if (g.measureText(s.replace(/\*/g, '')).width > mw && l) { o.push(l); l = w; } else l = s; } o.push(l); return o; }
+function rich(t, x, y, mw, size, col = INK, hi = RED, lh = 1.22, w = 700) { font(w, size); let on = false; for (const ln of wrap(t, mw)) { let cx = x; for (const p of ln.split(/(\*)/)) { if (p === '*') { on = !on; continue; } g.fillStyle = on ? hi : col; g.textAlign = 'left'; g.fillText(p, cx, y); cx += g.measureText(p).width; } y += size * lh; } return y; }
+function anton(t, x, y, size, col, align = 'left', mw = 960) { font(400, size, 'Anton'); g.textAlign = align; g.fillStyle = col; for (const ln of wrap(t, mw)) { g.fillText(ln, x, y); y += size * 1.05; } return y; }
+function shadow(fn, b = 24, oy = 10, a = .25) { g.save(); g.shadowColor = `rgba(40,10,10,${a})`; g.shadowBlur = b; g.shadowOffsetY = oy; fn(); g.restore(); }
+function face(n, x, y, s, flip) { shadow(() => { if (flip) { g.translate(x + s, y); g.scale(-1, 1); g.drawImage(F[n], 0, 0, s, s); } else g.drawImage(F[n], x, y, s, s); }, 30, 12, .3); }
+function bubble(t, x, y, mw, tx, ty, bg = '#fff') { font(800, 38); const ls = wrap(t, mw - 60), w = Math.min(mw, Math.max(...ls.map((l) => g.measureText(l).width)) + 60), h = ls.length * 46 + 38;
+  shadow(() => { rr(x, y, w, h, 32, bg); g.beginPath(); g.moveTo(Math.max(x + 40, Math.min(tx - 24, x + w - 90)), y + h - 2); g.lineTo(tx, ty); g.lineTo(Math.max(x + 90, Math.min(tx + 24, x + w - 40)), y + h - 2); g.fillStyle = bg; g.fill(); }, 16, 6, .2);
+  g.fillStyle = INK; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, x + 30, y + 54 + i * 46)); }
+function bg() { g.fillStyle = CREAM; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(228,32,43,.09)'; for (let y = 0; y < H + 60; y += 70) for (let x = (y / 70) % 2 ? 35 : 0; x < W + 60; x += 70) circ(x, y, 9, 'rgba(228,32,43,.09)');
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(120,80,40,${hash(i) * .05})`; g.fillRect(hash(i + 1) * W, hash(i + 2) * H, 2, 2); } }
+function chrome(i, dark, darkB = dark) { shadow(() => rr(50, 40, 330, 54, 27, YEL), 8, 3, .2); font(800, 26); g.fillStyle = INK; g.textAlign = 'left'; g.fillText('BRAND KI KAHANI #2', 74, 76);
+  font(700, 28); g.fillStyle = dark ? '#fff' : INK; g.textAlign = 'right'; g.fillText('@kulmation', W - 50, 77);
+  BOT = [i, darkB]; }
+let BOT = null;
+function chromeBottom() { if (!BOT) return; const [i, darkB] = BOT; BOT = null; if (i < 6) { g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; } for (let k = 0; k < 7; k++) circ(W / 2 - 78 + k * 26, H - 40, k === i ? 9 : 6, k === i ? (darkB ? YEL : RED) : (darkB ? 'rgba(255,255,255,.5)' : 'rgba(42,26,26,.25)')); if (i < 6) { font(800, 28); g.fillStyle = darkB ? YEL : RED; g.textAlign = 'right'; g.fillText('SWIPE  ➜', W - 50, H - 30); } g.restore(); }
+function full(k, x, y, w, h, fx = .5, fy = .5) { const im = IMG[k]; const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; g.drawImage(im, (im.width - sw) * fx, (im.height - sh) * fy, sw, sh, x, y, w, h); }
+function fade(y0, y1, ...r) { const [a0, a1] = r.slice(-2); const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, `rgba(20,8,6,${a0})`); gr.addColorStop(1, `rgba(20,8,6,${a1})`); g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0); }
+function tag(t, x, y) { font(700, 22); const w = g.measureText(t).width + 28; rr(x, y - 26, w, 36, 18, 'rgba(0,0,0,.55)'); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(t, x + 14, y); }
+function card(x, y, w, k, v, bgc, fg) { shadow(() => rr(x, y, w, 170, 30, bgc), 16, 6, .2); font(800, 30); g.fillStyle = bgc === RED ? YEL : RED; g.textAlign = 'left'; g.fillText(k, x + 34, y + 56); anton(v.toUpperCase(), x + 34, y + 135, 60, fg, 'left', w - 60); }
+function cliffW(t) { font(800, 34); g.fillStyle = YEL; g.textAlign = 'left'; g.fillText(t, 60, 1255); }
+function cliff(t) { font(800, 34); g.fillStyle = DRED; g.textAlign = 'left'; g.fillText(t, 60, 1255); }
+
+/* ---- shelf-tag design pieces ---- */
+function bgG() { g.fillStyle = GRN; g.fillRect(0, 0, W, H); for (let y = 160; y < H; y += 300) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, y, W, 22); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, y, W, 4); }
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(0,0,0,${hash(i) * .08})`; g.fillRect(hash(i + 1) * W, hash(i + 2) * H, 2, 2); } }
+// yellow shelf price tag with a hole and fake stripes (not a real barcode)
+function ptag(x, y, w, h, top, big, sub, rot = 0) { g.save(); g.translate(x, y); g.rotate(rot); shadow(() => { g.beginPath(); g.moveTo(0, 0); g.lineTo(w - 50, 0); g.lineTo(w, h / 2); g.lineTo(w - 50, h); g.lineTo(0, h); g.closePath(); g.fillStyle = YEL; g.fill(); }, 20, 8, .35);
+  circ(w - 52, h / 2, 12, DGRN); font(800, 28); g.fillStyle = DGRN; g.textAlign = 'left'; g.fillText(top, 34, 52); anton(big, 34, 52 + h * .42, Math.min(110, h * .42), INK, 'left', w - 120);
+  if (sub) { font(700, 28); g.fillStyle = INK; g.fillText(sub, 34, h - 30); } for (let k = 0; k < 16; k++) { g.fillStyle = INK; g.fillRect(w - 250 + k * 9, 24, hash(k + 5) > .5 ? 5 : 2, 30); } g.restore(); }
+function frame(k, x, y, w, h, fx = .5, fy = .5, blur = 0) { shadow(() => rr(x - 12, y - 12, w + 24, h + 24, 36, '#fff'), 26, 12, .35); g.save(); g.beginPath(); g.roundRect(x, y, w, h, 26); g.clip(); if (blur) g.filter = `blur(${blur}px)`; full(k, x, y, w, h, fx, fy); g.restore(); }
+function hookY(t, y = 1255) { font(800, 34); g.fillStyle = YEL; g.textAlign = 'left'; g.fillText(t, 60, y); }
+const S = [
+  // 1 cover: full-bleed aisle, giant revenue number on a price tag
+  () => { full('aisle', 0, 0, W, H, .5, .5); fade(0, 700, .92, .2); fade(760, H, .0, .9); chrome(0, true);
+    font(800, 50); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('Sale nahi, ad nahi, sab sasta...', 60, 200);
+    ptag(50, 250, 900, 300, 'FY26 KI KAMAI', '₹66,968 CR', 'D-Mart, ek saal mein', -.03);
+    font(800, 52); g.fillStyle = '#fff'; g.fillText('Phir bhi itna paisa kaise?', 60, 640);
+    face('held', 460, 700, 640); bubble('Sasta bech ke ameer?!', 60, 820, 420, 500, 960, YEL); tag('AI image', 60, 1180); hookY('3 chhupe tricks ➜'); },
+  // 2 origin: blurred street photo in a frame, founder
+  () => { bgG(); chrome(1, true); frame('street', 60, 140, 960, 520, .5, .5, 3); tag('AI image', 84, 196);
+    anton('SHURUAAT: POWAI, MUMBAI', 60, 770, 76, YEL); rich('Stock market ke bade investor *Radhakishan Damani* ne Mumbai ke *Powai* mein pehla D-Mart khola.', 60, 850, 620, 42, '#fff', YEL);
+    face('smile', 640, 880, 400, true); bubble('Investor ne kholi dukaan!', 60, 1060, 500, 660, 1150, '#fff'); hookY('Trick 1 dekho ➜'); },
+  // 3 trick 1: own stores
+  () => { bgG(); chrome(2, true); ptag(50, 130, 800, 190, 'TRICK 1', 'DUKAAN KHUD KI', null, .02); frame('building', 60, 380, 960, 460, .5, .6); tag('AI image', 84, 436);
+    rich('Reports ke mutabiq D-Mart *zyaadatar stores ki zameen-building khud kharidta* hai. Rent ka *bada kharcha* bach gaya.', 60, 910, 580, 36, '#fff', YEL);
+    face('hovered', 650, 880, 400, true); bubble('Rent nahi = daam kam!', 600, 790, 420, 800, 900, YEL); hookY('Trick 2 aur bhi smart ➜'); },
+  // 4 trick 2: pays suppliers fast
+  () => { bgG(); chrome(3, true); frame('truck', 60, 140, 960, 460, .5, .5); tag('AI image', 84, 196); ptag(330, 560, 690, 190, 'TRICK 2', 'JALDI PAYMENT', null, -.02);
+    rich('Supplier ko paisa *hafton baad nahi, kuch hi dinon mein.* Badle mein supplier *sasta maal* deta hai.', 60, 840, 560, 38, '#fff', YEL);
+    shadow(() => rr(60, 1040, 560, 110, 24, 'rgba(0,0,0,.35)'), 8, 3, .2); rich('Company ke khaate: supplier ka bakaaya sirf *~7-12 din* ka', 84, 1084, 520, 28, '#fff', YEL, 1.2, 700);
+    face('pulled', 650, 860, 400, true); bubble('Jaldi paisa = sasta maal!', 640, 720, 380, 820, 880, '#fff'); hookY('Trick 3 company ne khud likhi ➜'); },
+  // 5 trick 3: EDLC/EDLP
+  () => { bgG(); chrome(4, true); ptag(50, 130, 760, 190, 'TRICK 3', 'EDLC / EDLP', null, .015); frame('trolley', 560, 380, 460, 560, .5, .5); tag('AI image', 584, 436);
+    anton('Everyday Low Cost', 60, 450, 56, YEL, 'left', 470); anton('Everyday Low Price', 60, 600, 56, '#fff', 'left', 470);
+    rich('Company ki apni report: *kharcha har din kam*, toh *daam bhi har din kam.* Sale ka drama hi nahi.', 60, 780, 470, 36, '#fff', YEL);
+    face('dazed', 40, 900, 360); bubble('Sale ka wait hi khatam!', 400, 1000, 420, 380, 1100, YEL); hookY('Ab size dekho ➜'); },
+  // 6 numbers: 500-store grid, last 85 highlighted
+  () => { bgG(); chrome(5, true); anton('500 STORES', 60, 230, 130, YEL); font(700, 32); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('31 March 2026 tak. Har dabba = 1 store', 60, 290);
+    const cols = 25, sz = 22, gap = 7, x0 = 60, y0 = 330; for (let i = 0; i < 500; i++) { const cx = x0 + (i % cols) * (sz + gap), cy = y0 + Math.floor(i / cols) * (sz + gap); rr(cx, cy, sz, sz, 6, i >= 415 ? YEL : 'rgba(255,255,255,.28)'); }
+    shadow(() => rr(60, 950, 560, 100, 24, YEL), 10, 4, .3); rich('*85 naye* sirf FY26 mein', 84, 1014, 540, 38, INK, DGRN, 1.2, 800);
+    face('held', 700, 940, 340, true); bubble('85 naye ek saal mein!', 60, 1090, 560, 720, 1150, '#fff'); hookY('Last slide save karo ➜'); },
+  // 7 save card: example receipt + lesson + sources
+  () => { full('aisle', 0, 0, W, H, .5, .5); fade(0, H, .78, .78); chrome(6, true);
+    shadow(() => rr(60, 130, 600, 620, 20, '#fff'), 24, 10, .35); font(800, 28); g.fillStyle = DGRN; g.textAlign = 'left'; g.fillText('HISAAB (maan lo, example)', 90, 190);
+    [['Supplier ka maal', '₹100'], ['Jaldi payment ki chhoot', '- ₹3'], ['Rent ki bachat', '- ₹2']].forEach(([a, b], k) => { font(600, 32); g.fillStyle = INK; g.textAlign = 'left'; g.fillText(a, 90, 270 + k * 70); g.textAlign = 'right'; g.fillText(b, 630, 270 + k * 70); });
+    g.setLineDash([10, 8]); g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(90, 470); g.lineTo(630, 470); g.stroke(); g.setLineDash([]);
+    font(800, 36); g.fillStyle = INK; g.textAlign = 'left'; g.fillText('Tumhare liye', 90, 540); anton('₹95', 630, 560, 90, GRN, 'right'); font(700, 28); g.fillStyle = DGRN; g.textAlign = 'left'; g.fillText('Chhoti bachat x crore customers', 90, 640); font(800, 30); g.fillText('SAVE karo, kaam aayega', 90, 710);
+    face('smile', 620, 520, 460, true); bubble('D-Mart se sabse zyada kya lete ho? Comment!', 60, 790, 560, 700, 900, YEL);
+    font(500, 21); g.fillStyle = 'rgba(255,255,255,.92)'; g.textAlign = 'left'; ['Sources: Avenue Supermarts Directors\' Report FY26 (EDLC/EDLP) |', 'FY26 update via Angel One, ScanX (500 stores, 85 new, ₹66,968 cr) |', 'Kotak Neo, INDmoney, Coresight (own stores, fast payment) |', 'Screener.in from company financials (days payable) | Wikipedia,', 'Business Today, IBEF (Damani, Powai). Example numbers are made up.', 'AI images: SDXL-Turbo. D-Mart se koi judav nahi.', 'Brand ke rang sirf samjhane ke liye.'].forEach((l, i) => g.fillText(l, 60, 1010 + i * 28)); },
+];
+const IMG = {}; const IMGS = { aisle: 'props/ai/dm-aisle.png', street: 'props/ai/dm-street.png', building: 'props/ai/dm-building.png', truck: 'props/ai/dm-truck.png', trolley: 'props/ai/dm-trolley.png' };
+window.slide = (i) => { g.setTransform(1, 0, 0, 1, 0, 0); S[i](); chromeBottom(); return c.toDataURL('image/png'); };
+Promise.all([...['smile', 'held', 'dazed', 'hovered', 'fedUp', 'pulled', 'shut'].map((f) => new Promise((ok) => { const im = new Image(); im.onload = () => { F[f] = im; ok(); }; im.src = `char/${f}.webp`; })), ...Object.entries(IMGS).map(([k, u]) => new Promise((ok) => { const im = new Image(); im.onload = () => { IMG[k] = im; ok(); }; im.onerror = ok; im.src = u; })), ...['400 40px Anton', '700 40px Rubik', '800 40px Rubik'].map((f) => document.fonts.load(f, 'A₹'))]).then(() => { window.ready = true; });
+</script></body></html>

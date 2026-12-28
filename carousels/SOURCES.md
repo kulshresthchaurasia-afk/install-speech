@@ -52,3 +52,8 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
   Ads income: Inc42. No official Zomato rate card exists publicly, so the slide says "har restaurant ka alag".
 - Amul v3 (amul-v3.html) photos, Wikimedia Commons: "Gir cow.jpg" by Jayan.thanal, CC BY-SA 4.0; "Amul Plant at Anand.jpg" by Notnarayan, CC BY-SA 3.0. Credited on slide 7. Milk cans and glass are 3D renders (props/props.html).
 - Amul v4 (amul-v4.html): AI images (village, strike, collect) made locally with stabilityai/sdxl-turbo on CPU (props/gen_ai.py, 4 steps, 768px; run with HF_HUB_DISABLE_XET=1). Each is captioned "AI image" on the slide so it is never read as a real 1946 photo. Real photo: Amul Plant at Anand by Notnarayan, CC BY-SA 3.0.
+- D-Mart final (2026-12-28-dmart.html, Brand Ki Kahani #2): FY26 revenue Rs 66,968 cr, 500 stores at 31 Mar 2026, 85 new: Angel One + ScanX (company Q4 update).
+  EDLC/EDLP: Directors' Report FY26 (official) + Kotak Neo/INDmoney. Owns most stores: Kotak Neo, INDmoney, Coresight 2021 (no official passage found, so the slide says "reports ke mutabiq").
+  Fast supplier payment: Coresight + Kotak Neo; days payable ~7-12 from Screener.in (calculated from company financials).
+  Founder Radhakishan Damani, first store in Powai, Mumbai: Wikipedia + Business Today + IBEF. Year left out: sources split 2002 vs 2003.
+  Rs 100 -> Rs 95 receipt is a made-up example, labelled "maan lo". AI images (aisle, street, building, truck, trolley): SDXL-Turbo, seeds 7/19; street is blurred so AI sign text cannot be read.
