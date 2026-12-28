@@ -57,3 +57,8 @@ Facts for FY 2025-26 / AY 2026-27. These are tax-guide sites, not the Income Tax
   Fast supplier payment: Coresight + Kotak Neo; days payable ~7-12 from Screener.in (calculated from company financials).
   Founder Radhakishan Damani, first store in Powai, Mumbai: Wikipedia + Business Today + IBEF. Year left out: sources split 2002 vs 2003.
   Rs 100 -> Rs 95 receipt is a made-up example, labelled "maan lo". AI images (aisle, street, building, truck, trolley): SDXL-Turbo, seeds 7/19; street is blurred so AI sign text cannot be read.
+- Momos (2026-12-30-momos.html, Business Idea #1): FSSAI Basic Registration Rs 100/yr, petty food business incl. street vendors, FoSCoS: FSSAI order Mar 2026 + FoSCoS eligibility doc (official), Tally, CalcGuru.
+  PM SVANidhi Rs 15,000 / 25,000 / 50,000 tranches, till 31 Mar 2030: MoHUA guidelines + PIB (official), Business Standard, Business Today. All costs and earnings are made-up examples ("maan lo").
+- Zomato (2026-12-31-zomato.html, Paisa Kahan Jaata Hai #1): platform fee Rs 12.50 -> Rs 14.90 + GST, 20 Mar 2026: Entrackr, YourStory, Business Today (Zomato publishes no fee page).
+  5% GST on food collected by the app under Sec 9(5): Tally, Inc42, Telangana Today (CBIC clarification cited). 18% GST on delivery fee from the 2025 GST Council decision: YourStory, Outlook Business.
+  Commission 15-30%: industry estimates only, labelled "reported range". Rs 200 bill and 25% are examples. AI images: SDXL-Turbo seeds 7/19.

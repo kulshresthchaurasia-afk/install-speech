@@ -1,0 +1,78 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@font-face{font-family:Anton;src:url(fonts/anton-latin.woff2)}@font-face{font-family:Rubik;src:url(fonts/rubik-latin.woff2);font-weight:300 900}@font-face{font-family:Rubik;src:url(fonts/rubik-latin-ext.woff2);font-weight:300 900;unicode-range:U+0100-02AF,U+20A0-20CF}body{margin:0}</style></head><body><canvas id="c" width="1080" height="1350"></canvas><script>
+/* Paisa Kahan Jaata Hai #1, Zomato Rs 200 order: app-bill / receipt design in Zomato red. Built from amul-v5 helpers.
+   Old note: Amul explainer v2: big cover number, a drawn illustration or chart on every slide, short text (one idea a slide),
+   the character large and in the scene, a cliffhanger line on slides 2-6, a save-worthy last slide, series badge. */
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 1080, H = 1350;
+const ZR = '#e23744', YEL = '#ffffff', INK = '#2a1a1a', CREAM = '#fff4f5', RED = '#e23744', DRED = '#b0222f', GRN = '#e23744', DGRN = '#b0222f';
+const F = {}; const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const font = (w, s, f = 'Rubik') => (g.font = `${w} ${s}px ${f}`);
+function rr(x, y, w, h, r, fill, stroke, lw = 6) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }
+function circ(x, y, r, f) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = f; g.fill(); }
+function wrap(t, mw) { const o = []; let l = ''; for (const w of t.split(' ')) { const s = l ? l + ' ' + w : w; if (g.measureText(s.replace(/\*/g, '')).width > mw && l) { o.push(l); l = w; } else l = s; } o.push(l); return o; }
+function rich(t, x, y, mw, size, col = INK, hi = RED, lh = 1.22, w = 700) { font(w, size); let on = false; for (const ln of wrap(t, mw)) { let cx = x; for (const p of ln.split(/(\*)/)) { if (p === '*') { on = !on; continue; } g.fillStyle = on ? hi : col; g.textAlign = 'left'; g.fillText(p, cx, y); cx += g.measureText(p).width; } y += size * lh; } return y; }
+function anton(t, x, y, size, col, align = 'left', mw = 960) { font(400, size, 'Anton'); g.textAlign = align; g.fillStyle = col; for (const ln of wrap(t, mw)) { g.fillText(ln, x, y); y += size * 1.05; } return y; }
+function shadow(fn, b = 24, oy = 10, a = .25) { g.save(); g.shadowColor = `rgba(40,10,10,${a})`; g.shadowBlur = b; g.shadowOffsetY = oy; fn(); g.restore(); }
+function face(n, x, y, s, flip) { shadow(() => { if (flip) { g.translate(x + s, y); g.scale(-1, 1); g.drawImage(F[n], 0, 0, s, s); } else g.drawImage(F[n], x, y, s, s); }, 30, 12, .3); }
+function bubble(t, x, y, mw, tx, ty, bg = '#fff') { font(800, 38); const ls = wrap(t, mw - 60), w = Math.min(mw, Math.max(...ls.map((l) => g.measureText(l).width)) + 60), h = ls.length * 46 + 38;
+  shadow(() => { rr(x, y, w, h, 32, bg); g.beginPath(); g.moveTo(Math.max(x + 40, Math.min(tx - 24, x + w - 90)), y + h - 2); g.lineTo(tx, ty); g.lineTo(Math.max(x + 90, Math.min(tx + 24, x + w - 40)), y + h - 2); g.fillStyle = bg; g.fill(); }, 16, 6, .2);
+  g.fillStyle = INK; g.textAlign = 'left'; ls.forEach((l, i) => g.fillText(l, x + 30, y + 54 + i * 46)); }
+function bg() { g.fillStyle = CREAM; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(228,32,43,.09)'; for (let y = 0; y < H + 60; y += 70) for (let x = (y / 70) % 2 ? 35 : 0; x < W + 60; x += 70) circ(x, y, 9, 'rgba(228,32,43,.09)');
+  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(120,80,40,${hash(i) * .05})`; g.fillRect(hash(i + 1) * W, hash(i + 2) * H, 2, 2); } }
+function chrome(i, dark, darkB = dark) { shadow(() => rr(50, 40, 458, 54, 27, '#fff'), 8, 3, .2); font(800, 26); g.fillStyle = ZR; g.textAlign = 'left'; g.fillText('PAISA KAHAN JAATA HAI #1', 74, 76);
+  font(700, 28); g.fillStyle = dark ? '#fff' : INK; g.textAlign = 'right'; g.fillText('@kulmation', W - 50, 77);
+  BOT = [i, darkB]; }
+let BOT = null;
+function chromeBottom() { if (!BOT) return; const [i, darkB] = BOT; BOT = null; if (i < 6) { g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 10; } for (let k = 0; k < 7; k++) circ(W / 2 - 78 + k * 26, H - 40, k === i ? 9 : 6, k === i ? (darkB ? YEL : RED) : (darkB ? 'rgba(255,255,255,.5)' : 'rgba(42,26,26,.25)')); if (i < 6) { font(800, 28); g.fillStyle = darkB ? YEL : RED; g.textAlign = 'right'; g.fillText('SWIPE  ➜', W - 50, H - 30); } g.restore(); }
+function full(k, x, y, w, h, fx = .5, fy = .5) { const im = IMG[k]; const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; g.drawImage(im, (im.width - sw) * fx, (im.height - sh) * fy, sw, sh, x, y, w, h); }
+function fade(y0, y1, ...r) { const [a0, a1] = r.slice(-2); const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, `rgba(20,8,6,${a0})`); gr.addColorStop(1, `rgba(20,8,6,${a1})`); g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0); }
+function tag(t, x, y) { font(700, 22); const w = g.measureText(t).width + 28; rr(x, y - 26, w, 36, 18, 'rgba(0,0,0,.55)'); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(t, x + 14, y); }
+function card(x, y, w, k, v, bgc, fg) { shadow(() => rr(x, y, w, 170, 30, bgc), 16, 6, .2); font(800, 30); g.fillStyle = bgc === RED ? YEL : RED; g.textAlign = 'left'; g.fillText(k, x + 34, y + 56); anton(v.toUpperCase(), x + 34, y + 135, 60, fg, 'left', w - 60); }
+function cliffW(t) { font(800, 34); g.fillStyle = YEL; g.textAlign = 'left'; g.fillText(t, 60, 1255); }
+function cliff(t) { font(800, 34); g.fillStyle = DRED; g.textAlign = 'left'; g.fillText(t, 60, 1255); }
+
+
+/* ---- app-bill / receipt design ---- */
+function bgZ() { g.fillStyle = '#fff4f5'; g.fillRect(0, 0, W, H); g.fillStyle = ZR; g.fillRect(0, 0, W, 120); for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(226,55,68,${hash(i) * .05})`; g.fillRect(hash(i + 1) * W, 120 + hash(i + 2) * H, 2, 2); } }
+function receipt(x, y, w, h) { shadow(() => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h); for (let k = 0; k < w / 30; k++) { g.lineTo(x + w - k * 30 - 15, y + h - 16); g.lineTo(x + w - k * 30 - 30, y + h); } g.lineTo(x, y); g.fillStyle = '#fff'; g.fill(); }, 22, 8, .2); }
+function line(a, b, x, y, w, size = 34, bold, col = INK) { font(bold ? 800 : 500, size); g.fillStyle = col; g.textAlign = 'left'; g.fillText(a, x, y); g.textAlign = 'right'; g.fillText(b, x + w, y); }
+function pill(t, x, y, bgc = ZR, fg = '#fff') { font(800, 26); const w = g.measureText(t).width + 40; rr(x, y, w, 46, 23, bgc); g.fillStyle = fg; g.textAlign = 'left'; g.fillText(t, x + 20, y + 32); }
+function hookZ(t, col = ZR) { font(800, 34); g.fillStyle = col; g.textAlign = 'left'; g.fillText(t, 60, 1255); }
+const S = [
+  () => { full('rider', 0, 0, W, H, .45, .5); g.save(); g.globalAlpha = 1; g.restore(); fade(0, 700, .9, .15); fade(760, H, 0, .9); chrome(0, true);
+    font(800, 52); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('Aaj raat ₹200 ka order...', 60, 200);
+    anton('RESTAURANT KO', 60, 360, 130, '#fff'); anton('KITNA MILA?', 60, 500, 130, ZR); font(800, 44); g.fillStyle = '#fff'; g.fillText('Har rupaye ka hisaab ➜', 60, 590);
+    face('held', 460, 700, 640); bubble('Main toh poora dena samjha!', 60, 820, 440, 500, 960, '#fff'); tag('AI image', 60, 1180); hookZ('Bill kholo slide 2 pe ➜', '#fff'); },
+  () => { bgZ(); chrome(1, true, false); anton('TUMHARA BILL', 60, 230, 96, ZR); font(700, 30); g.fillStyle = '#8a4a50'; g.textAlign = 'left'; g.fillText('maan lo, ek ₹200 ka order', 60, 280);
+    receipt(60, 320, 600, 600); line('Khaana', '₹200', 100, 400, 520); line('GST khaane pe (5%)', '₹10', 100, 470, 520); line('Platform fee*', '~₹15', 100, 540, 520); line('Delivery fee', 'alag-alag', 100, 610, 520);
+    g.setLineDash([10, 8]); g.strokeStyle = '#999'; g.lineWidth = 3; g.beginPath(); g.moveTo(100, 660); g.lineTo(620, 660); g.stroke(); g.setLineDash([]); line('Tum dete ho', '₹225+', 100, 740, 520, 44, 1, ZR);
+    font(500, 22); g.fillStyle = '#8a4a50'; g.textAlign = 'left'; g.fillText('*₹14.90 + GST, March 2026 ke reports', 100, 820); g.fillText('Delivery fee doori aur offer pe', 100, 850);
+    full('biryani', 700, 330, 330, 330, .4, .5); tag('AI image', 716, 370);
+    face('hovered', 660, 880, 380, true); bubble('₹200 ka ₹225 kaise?', 60, 1000, 440, 700, 1080, '#fff'); hookZ('Ye ₹10 GST kaun bharta hai? ➜'); },
+  () => { bgZ(); chrome(2, true, false); anton('GST KAUN BHARTA HAI?', 60, 240, 84, ZR);
+    shadow(() => rr(60, 300, 960, 260, 34, ZR), 18, 8, .25); anton('APP KHUD', 100, 410, 100, '#fff'); rich('Khaane ka *5% GST* Zomato jaise apps khud lete hain aur *sarkar ko jama* karte hain.', 100, 470, 880, 34, '#fff', '#ffe0e3');
+    pill('Delivery fee pe 18% GST (2025 ke GST faisle se)', 60, 620, '#fff', ZR);
+    rich('Matlab bill ka ye hissa *na restaurant ka, na app ka*: seedha *sarkar* ka.', 60, 760, 600, 40, INK, ZR);
+    face('smile', 660, 860, 400, true); bubble('Sarkar bhi khaana kha gayi!', 60, 960, 500, 700, 1060, '#fff'); hookZ('Asli khel: commission ➜'); },
+  () => { full('kitchen', 0, 0, W, 620, .5, .4); fade(400, 620, 0, .5); bgZ.call(); g.fillStyle = '#fff4f5'; g.fillRect(0, 620, W, H - 620); full('kitchen', 0, 0, W, 620, .5, .4); fade(0, 200, .6, 0); chrome(3, true, false); tag('AI image', W - 175, 150);
+    anton('COMMISSION', 60, 720, 110, ZR); rich('Restaurant app ko khaane ke daam ka *15% se 30%* tak deta hai (reported range, *har restaurant ka alag*).', 60, 790, 600, 36);
+    shadow(() => rr(60, 960, 560, 170, 26, '#fff'), 14, 6, .18); line('Maan lo 25%:', '', 90, 1010, 500, 30, 1, '#8a4a50'); line('₹200 khaana', '- ₹50', 90, 1060, 500, 36, 1, ZR); line('Restaurant ko', '~₹150', 90, 1110, 500, 36, 1);
+    face('fedUp', 660, 880, 380, true); bubble('₹50 commission?!', 640, 640, 400, 820, 880, '#fff'); hookZ('Platform fee ka khel ➜', ZR); },
+  () => { bgZ(); chrome(4, true, false); anton('₹12.50 ➜ ₹14.90', 60, 260, 110, ZR); font(800, 36); g.fillStyle = INK; g.textAlign = 'left'; g.fillText('Platform fee, March 2026: +19%', 60, 320);
+    const n = 12; for (let k = 0; k < n; k++) { const x = 60 + (k % 6) * 160, y = 380 + Math.floor(k / 6) * 150; shadow(() => rr(x, y, 140, 120, 20, k % 3 ? '#fff' : ZR), 10, 4, .15); anton('₹15', x + 70, y + 82, 54, k % 3 ? ZR : '#fff', 'center'); }
+    rich('Ek order pe chhota number. Par *har order* pe lagta hai, chahe *khaana kitne ka bhi* ho.', 60, 760, 580, 40, INK, ZR);
+    face('pulled', 660, 860, 400, true); bubble('Roz ka ₹15 = mahine ka ₹450!', 60, 980, 540, 700, 1080, '#fff'); hookZ('Toh paisa bachaye kaise? ➜'); },
+  () => { bgZ(); chrome(5, true, false); anton('₹200 KA BATWARA', 60, 240, 96, ZR); font(700, 30); g.fillStyle = '#8a4a50'; g.textAlign = 'left'; g.fillText('khaane ke ₹200 (maan lo, 25% commission)', 60, 290);
+    const parts = [['App commission', 50, ZR], ['Restaurant', 150, '#2a1a1a']]; let x = 60; parts.forEach(([l, v, c]) => { const w = v / 200 * 960; shadow(() => rr(x, 340, w - 8, 150, 20, c), 12, 5, .2); anton('₹' + v, x + 24, 445, 70, '#fff'); font(800, 26); g.fillStyle = c; g.fillText(l, x, 540); x += w; });
+    font(800, 32); g.fillStyle = INK; g.textAlign = 'left'; g.fillText('Upar se tumne diye:', 60, 630); line('GST khaane pe', '₹10 ➜ sarkar', 60, 690, 560, 32); line('Platform fee', '~₹15 ➜ app', 60, 740, 560, 32); line('Delivery fee', '➜ app / rider', 60, 790, 560, 32);
+    face('dazed', 660, 860, 400, true); bubble('Restaurant ko 3/4 hi mila!', 60, 900, 520, 700, 1000, '#fff'); hookZ('Last slide: bachat tips ➜'); },
+  () => { full('party', 0, 0, W, H, .5, .5); fade(0, H, .72, .82); chrome(6, true);
+    shadow(() => rr(40, 130, 1000, 560, 40, 'rgba(226,55,68,.95)'), 26, 12, .3); font(800, 34); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('31 DEC KA ORDER? BACHAT KE 3 TARIKE', 90, 205);
+    [['Ek bada order', 'platform fee ek baar lagegi, 3 baar nahi'], ['Bill breakup dekho', 'checkout pe har line padho'], ['Paas ka restaurant', 'takeaway mein delivery fee zero']].forEach(([a, b], k) => { anton(a, 90, 300 + k * 125, 62, '#fff'); font(600, 30); g.fillStyle = '#ffe0e3'; g.fillText(b, 90, 345 + k * 125); });
+    font(800, 34); g.fillStyle = '#fff'; g.fillText('SAVE karo, kaam aayega', 90, 660);
+    face('smile', 660, 710, 380, true); bubble('Tumhara last food bill kitne ka tha? Comment!', 60, 740, 520, 680, 880, '#fff');
+    font(500, 21); g.fillStyle = 'rgba(255,255,255,.92)'; ['Sources: Entrackr, YourStory, Business Today (platform fee ₹12.50 ➜ ₹14.90 + GST, Mar 2026) |', 'Tally, Inc42, Telangana Today (5% GST collected by app, Sec 9(5)) | YourStory,', 'Outlook Business (18% GST on delivery fee, 2025). Commission 15-30%: industry estimates,', 'no public rate card. ₹200 bill is an example. AI images: SDXL-Turbo.', 'Zomato se koi judav nahi. Brand ke rang sirf samjhane ke liye.'].forEach((l, i) => g.fillText(l, 60, 1110 + i * 26)); },
+];
+const IMG = {}; const IMGS = { rider: 'props/ai/mz-rider.png', kitchen: 'props/ai/mz-kitchen.png', biryani: 'props/ai/mz-biryani.png', party: 'props/ai/mz-party.png' };
+window.slide = (i) => { g.setTransform(1, 0, 0, 1, 0, 0); S[i](); chromeBottom(); return c.toDataURL('image/png'); };
+Promise.all([...['smile', 'held', 'dazed', 'hovered', 'fedUp', 'pulled', 'shut'].map((f) => new Promise((ok) => { const im = new Image(); im.onload = () => { F[f] = im; ok(); }; im.src = `char/${f}.webp`; })), ...Object.entries(IMGS).map(([k, u]) => new Promise((ok) => { const im = new Image(); im.onload = () => { IMG[k] = im; ok(); }; im.onerror = ok; im.src = u; })), ...['400 40px Anton', '700 40px Rubik', '800 40px Rubik'].map((f) => document.fonts.load(f, 'A₹'))]).then(() => { window.ready = true; });
+</script></body></html>
