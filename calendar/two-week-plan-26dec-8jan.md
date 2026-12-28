@@ -3,7 +3,7 @@
 Rhythm: **1 reel a day at 19:41 IST** (Instagram + Facebook), the same reel on **YouTube the next day at 13:37 IST**,
 **1 carousel every day at 08:30 IST** (Instagram + Facebook; I make it each morning from `carousels/daily-queue.md`), and **2–4 stories every day** (no limit hurts there).
 
-> **Platform split (from 28 Dec 2026, your decision):** YouTube gets **series only** (Sabka Bank Balance / Raju and any later parts-series), and series parts are **not** posted on Instagram or Facebook. Instagram + Facebook get everything experimental: pause games, carousels, one-off reels, parodies, the website-service ad. One-offs are **not** cross-posted to YouTube. Instagram limit: 2–3 posts a day. Rows below written before 28 Dec follow the old rhythm; this rule wins where they differ.
+> **Platform split (updated 28 Dec 2026, your decision):** YouTube gets **series only** (Sabka Bank Balance / Raju and any later parts-series); one-offs never go to YouTube. Instagram + Facebook get **series too**, plus all experiments (pause games, carousels, one-off reels, parodies, the website-service ad). Instagram limit: 2–3 posts a day. Rows below written before 28 Dec follow the old rhythm; this rule wins where they differ.
 
 Status: 🔁 made and posted automatically by the daily task · ✅ scheduled · 🟢 ready, needs your OK · 🛠️ to make · 📷 waiting on you
 
@@ -28,7 +28,7 @@ Status: 🔁 made and posted automatically by the daily task · ✅ scheduled ·
 - Every fact gets a second source before it goes in (your rule). Money and tax posts keep the "sirf jaankari ke liye" line.
 - Each new explainer gets a new art style.
 - I show you each post before it is scheduled; nothing goes public without your OK.
-- Series go to YouTube only; experiments go to Instagram + Facebook only (see the platform split above).
+- Series go everywhere (YouTube, Instagram, Facebook); experiments go to Instagram + Facebook only (see the platform split above).
 - Parts and series beat one-offs: the Khaali Kursi reel brought 77% of Instagram views, so its follow-ups come first.
 
 ## Limits to keep in mind
