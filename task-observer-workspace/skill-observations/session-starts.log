@@ -13,3 +13,5 @@
 2026-12-26 15:03 [user] session start: 1 storage=ok 2 scan=files 3 parsed 3 3 review=last never, marker absent 6 staged=none 7 log=3 entries; 4-5 appended by the session
 2026-12-28 00:44 [user] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries; 4-5 appended by the session
 2026-12-28 00:44 [daily-run-28dec] session start 4-5: activation=CLAUDE.md block present concurrency=per-file, n/a
+2026-12-28 12:30 [user] session start: 1 storage=ok 2 scan=files 4 parsed 4 3 review=last never, marker absent 6 staged=none 7 log=4 entries; 4-5 appended by the session
+2026-12-28 12:31:29 [post-compaction] session start 4-5: activation=ok (CLAUDE.md block present) concurrency=ok (per-file log)
