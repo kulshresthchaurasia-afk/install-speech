@@ -51,3 +51,4 @@
 2026-12-26 18:36 [Amul v5 check pass] none logged; fixed dots/SWIPE hidden behind character (drawn last now)
 2026-12-26 18:39 [Amul scheduled + daily task switched to new style] none logged; post_7c5c47afbfab72ea 27 Dec 08:30 IST IG+FB; queue + scheduled-task prompt rewritten per user's rules
 2026-12-27 00:45 [daily carousel run 27 Dec] skipped: Amul carousel post_7c5c47afbfab72ea already scheduled for 27 Dec 08:30 IST; none logged
+2026-12-28 00:44 [user] session-start scan: files=4 parsed=4 principles=3

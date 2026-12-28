@@ -55,3 +55,24 @@ resolution:
 reference: "/home/user/install-speech/carousels/SOURCES.md"
 commands_verified: none
 ---
+# 0004-ambiguous-style-word-ask-first.md
+id: 4
+title: "An unfamiliar or misspelled art-style word gets a question with options before any build"
+status: open
+type: open-source
+skill: [reel-art-styles]
+proposes_skill: []
+target_file: []
+siblings_checked: "no family registry entry; 3d-animator checked: its 'Mistakes already made' already says ask when a word can mean two things (no change needed there)"
+area: "style selection, first step"
+date: 2026-12-26
+session_context: "New Year drone pause-game reel; user asked to 'change art style to intractive'"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: none
+next_actor: review
+use_evidence:
+escalated:
+---
