@@ -61,3 +61,4 @@
 2026-12-28 15:51:37 reach plan: trial reel refused (account below IG follower minimum, reverted Part 5 to normal reel); built cake-drop + plug Part 2 pause reels; none logged (platform eligibility is account-specific, not a skill rule)
 2026-12-29 00:45:01 daily run 29 Dec: D-Mart post_ea3556c3f6d88a77 already scheduled 08:30 IST, media checked, nothing new made; none logged
 2026-12-29 00:45:14 correction to previous line: media check NOT done, cdn.uplika.com is blocked by this session's network (403 at proxy); relied on Uplika get_post status=scheduled, no expired-media note
+2026-12-30 02:16:09 daily run 30 Dec: Momos post_64d8cec797b95897 already scheduled 08:30 IST (D-Mart went out OK on 29 Dec, IG DhhEKbCgQTu); CDN check not possible (cdn.uplika.com blocked), nothing new made; none logged
