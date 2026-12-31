@@ -62,3 +62,4 @@
 2026-12-29 00:45:01 daily run 29 Dec: D-Mart post_ea3556c3f6d88a77 already scheduled 08:30 IST, media checked, nothing new made; none logged
 2026-12-29 00:45:14 correction to previous line: media check NOT done, cdn.uplika.com is blocked by this session's network (403 at proxy); relied on Uplika get_post status=scheduled, no expired-media note
 2026-12-30 02:16:09 daily run 30 Dec: Momos post_64d8cec797b95897 already scheduled 08:30 IST (D-Mart went out OK on 29 Dec, IG DhhEKbCgQTu); CDN check not possible (cdn.uplika.com blocked), nothing new made; none logged
+2026-12-31 02:08:47 daily run 31 Dec: Zomato post_7b409dbcdeb0eb0d scheduled 08:30 IST; media 2.5 days old and CDN unreachable, so re-uploaded the same 7 slides (new med ids) and update_post; still scheduled. Momos went out 30 Dec (IG Dhjoyj2gU3i). none logged
